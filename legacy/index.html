@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arm Wrestling Bracket</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* Layout: one narrow column built for a phone held at the table. Big tap targets, names set large. */
+:root {
+  --bg: #eef1f5;
+  --surface: #ffffff;
+  --ink: #131a24;
+  --muted: #5b6676;
+  --line: #d6dce5;
+  --accent: #1d4ed8;
+  --accent-ink: #ffffff;
+  --win: #0f7b5f;
+  --win-bg: #e3f4ee;
+  --lose: #a85a05;
+  --lose-bg: #fbeedb;
+  --out: #667085;
+  --out-bg: #eceff3;
+  --danger: #b42318;
+  --font-display: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --font-body: "Barlow", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e131b; --surface: #172030; --ink: #e8edf5; --muted: #9aa6b8; --line: #2a3649;
+    --accent: #7aa2ff; --accent-ink: #0b1220; --win: #3ccf9f; --win-bg: #12302a;
+    --lose: #f0b24f; --lose-bg: #342914; --out: #8a94a6; --out-bg: #1f2937; --danger: #ff8a80;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e131b; --surface: #172030; --ink: #e8edf5; --muted: #9aa6b8; --line: #2a3649;
+  --accent: #7aa2ff; --accent-ink: #0b1220; --win: #3ccf9f; --win-bg: #12302a;
+  --lose: #f0b24f; --lose-bg: #342914; --out: #8a94a6; --out-bg: #1f2937; --danger: #ff8a80;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--ink); font: 400 17px/1.45 var(--font-body); -webkit-text-size-adjust: 100%; }
+h1, h2, h3 { font-family: var(--font-display); font-weight: 700; margin: 0; text-wrap: balance; letter-spacing: .01em; }
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible, textarea:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.muted { color: var(--muted); margin: 0; }
+.center { text-align: center; }
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.shell { max-width: 760px; margin: 0 auto; padding: 0 16px 56px; }
+header.top { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding: 20px 0 12px; flex-wrap: wrap; }
+header.top h1 { font-size: 34px; line-height: 1; }
+header.top p { margin: 4px 0 0; color: var(--muted); font-size: 15px; }
+.meta { text-align: right; display: flex; flex-direction: column; gap: 2px; align-items: flex-end; }
+#roundchip { font-family: var(--font-display); font-weight: 700; font-size: 22px; background: var(--ink); color: var(--bg); padding: 2px 12px; border-radius: 6px; }
+#status { font-size: 13px; color: var(--muted); }
+nav#tabs { display: flex; gap: 4px; border-bottom: 2px solid var(--line); margin-bottom: 18px; overflow-x: auto; }
+nav#tabs button { background: none; border: 0; padding: 12px 14px; font-weight: 600; color: var(--muted); border-bottom: 3px solid transparent; margin-bottom: -2px; min-height: 48px; white-space: nowrap; }
+nav#tabs button.on { color: var(--ink); border-bottom-color: var(--accent); }
+</style>
+<div class="shell">
+  <header class="top">
+    <div>
+      <h1>Arm Wrestling Bracket</h1>
+      <p>Heavyweight. Two losses and you are out.</p>
+    </div>
+    <div class="meta"><span id="roundchip">Not started</span><span id="status" aria-live="polite"></span></div>
+  </header>
+  <nav id="tabs" role="tablist" aria-label="Sections"></nav>
+  <main id="view"></main>
+</div>
+<style>
+.stack { display: grid; gap: 12px; }
+.chips { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+.chip { font-size: 15px; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); }
+.chip b { font-family: var(--font-display); font-size: 20px; margin-right: 2px; }
+.chip.win { color: var(--win); background: var(--win-bg); border-color: transparent; }
+.chip.lose { color: var(--lose); background: var(--lose-bg); border-color: transparent; }
+.chip.out { color: var(--out); background: var(--out-bg); border-color: transparent; }
+.roundbar { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 10px; flex-wrap: wrap; }
+.roundbar h2 { font-size: 30px; }
+.callout { background: var(--ink); color: var(--bg); border-radius: 12px; padding: 16px 18px; margin-bottom: 14px; }
+.eyebrow { margin: 0; font-size: 13px; text-transform: uppercase; letter-spacing: .12em; opacity: .75; font-weight: 600; }
+.callout .names { margin: 4px 0 0; font-family: var(--font-display); font-weight: 700; font-size: clamp(30px, 8vw, 46px); line-height: 1.05; overflow-wrap: anywhere; }
+.callout .names span { font-weight: 600; opacity: .6; font-size: .6em; padding: 0 .2em; }
+.byes { background: var(--surface); border: 1px dashed var(--line); border-radius: 10px; padding: 10px 14px; margin: 0 0 14px; }
+.match { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
+.match.now { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.match.done { background: var(--bg); }
+.mtop { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+.tag { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; padding: 2px 8px; border-radius: 4px; background: var(--out-bg); color: var(--muted); }
+.tag.warn { background: var(--lose-bg); color: var(--lose); }
+.tag.live { background: var(--accent); color: var(--accent-ink); }
+.faceoff { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: stretch; }
+.vs { align-self: center; color: var(--muted); font-family: var(--font-display); font-weight: 600; font-size: 20px; }
+.side { display: flex; flex-direction: column; justify-content: center; gap: 2px; text-align: left; min-height: 72px; padding: 10px 12px; border-radius: 10px; border: 2px solid var(--line); background: var(--surface); min-width: 0; }
+.side:hover { border-color: var(--accent); }
+.side .who { font-family: var(--font-display); font-weight: 700; font-size: 26px; line-height: 1.05; overflow-wrap: anywhere; }
+.side .hint { font-size: 13px; color: var(--muted); }
+.side.won { background: var(--win-bg); border-color: var(--win); }
+.side.won .hint { color: var(--win); font-weight: 600; }
+.side.lost { opacity: .6; }
+.mfoot { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 10px; font-size: 15px; color: var(--muted); }
+.link { background: none; border: 0; color: var(--accent); font-weight: 600; padding: 8px 4px; min-height: 40px; text-decoration: underline; }
+.primary { background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 10px; padding: 12px 20px; font-weight: 600; min-height: 48px; }
+.primary.big { width: 100%; margin-top: 16px; font-size: 20px; min-height: 60px; font-family: var(--font-display); font-weight: 700; letter-spacing: .02em; }
+.ghost { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 18px; font-weight: 600; min-height: 48px; }
+.danger-btn { background: var(--danger); color: #fff; border: 0; border-radius: 10px; padding: 12px 18px; font-weight: 600; min-height: 48px; }
+.champ { background: var(--win-bg); border: 2px solid var(--win); border-radius: 14px; padding: 20px; margin-bottom: 16px; text-align: center; }
+.champ .eyebrow { color: var(--win); opacity: 1; }
+.champ h2 { font-size: clamp(40px, 12vw, 72px); line-height: 1; margin: 4px 0 8px; overflow-wrap: anywhere; }
+.champ p:last-child { margin: 0; color: var(--muted); }
+.group { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; margin-bottom: 12px; border-left: 6px solid var(--out); }
+.group.win { border-left-color: var(--win); }
+.group.lose { border-left-color: var(--lose); }
+.group h3 { font-size: 22px; display: flex; gap: 8px; align-items: baseline; margin-bottom: 6px; }
+.group h3 span { font-size: 16px; color: var(--muted); font-family: var(--font-body); font-weight: 500; }
+.group ul, .log { list-style: none; margin: 0; padding: 0; }
+.group li { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); }
+.group li:first-child { border-top: 0; }
+.seed { width: 28px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.nm { flex: 1; font-weight: 600; overflow-wrap: anywhere; }
+.dots { letter-spacing: 3px; color: var(--muted); }
+.group.out .nm { color: var(--muted); font-weight: 500; text-decoration: line-through; text-decoration-thickness: 1px; }
+.log li { display: flex; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+.log li:first-child { border-top: 0; }
+.rd { width: 36px; font-family: var(--font-display); font-weight: 700; color: var(--muted); }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin-bottom: 14px; display: grid; gap: 10px; }
+.panel h2 { font-size: 24px; }
+.panel.danger { border-color: var(--danger); }
+.row { display: flex; gap: 10px; flex-wrap: wrap; }
+textarea { width: 100%; font: inherit; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--ink); resize: vertical; }
+.err { color: var(--danger); margin: 0; font-weight: 600; }
+@media (max-width: 440px) {
+  .faceoff { grid-template-columns: 1fr; }
+  .vs { justify-self: center; }
+  header.top h1 { font-size: 28px; }
+  .meta { align-items: flex-start; text-align: left; }
+}
+</style>
+<script src="app.js"></script>
+</body>
+</html>

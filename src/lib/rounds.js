@@ -1,0 +1,169 @@
+// Round-by-round double elimination (no fixed bracket tree).
+// Winners bracket = 0 losses, Losers bracket = 1 loss, two losses = out.
+// Each round is generated from the results of the previous ones.
+import { shuffle, randInt } from './random.js';
+
+const key = (a, b) => (a < b ? `${a}|${b}` : `${b}|${a}`);
+
+// Results that count as a loss for the loser. A walkover caused by a DQ gives nobody a loss.
+const countsAsLoss = (m) => m.loser && (m.kind === 'result' || m.kind === 'noshow');
+
+export function allMatches(div) {
+  return (div.rounds || []).flatMap((r) => r.matches);
+}
+
+export function playedPairs(div) {
+  const s = new Set();
+  for (const m of allMatches(div)) if (m.kind === 'result' || m.kind === 'noshow') s.add(key(m.a, m.b));
+  return s;
+}
+
+export function drawnIds(div) {
+  return (div.players || []).filter((p) => p.checkedIn && !p.late).map((p) => p.id);
+}
+
+// Losses, byes, pools, champion.
+export function standing(div) {
+  const ids = div.started ? div.drawn || [] : drawnIds(div);
+  const losses = {};
+  const byes = {};
+  for (const p of ids) {
+    losses[p] = 0;
+    byes[p] = 0;
+  }
+  for (const r of div.rounds || []) {
+    for (const m of r.matches) if (countsAsLoss(m)) losses[m.loser] = (losses[m.loser] || 0) + 1;
+    for (const b of r.byes) byes[b.pid] = (byes[b.pid] || 0) + 1;
+  }
+  const dq = div.dq || {};
+  const alive = ids.filter((p) => !dq[p] && losses[p] < 2);
+  const W = alive.filter((p) => losses[p] === 0);
+  const L = alive.filter((p) => losses[p] === 1);
+  const out = ids.filter((p) => !dq[p] && losses[p] >= 2);
+  const dqd = ids.filter((p) => dq[p]);
+  const cur = currentRound(div);
+  const roundOpen = cur && cur.matches.some((m) => !m.kind);
+  const finished = !!div.started && !roundOpen && alive.length <= 1;
+  return { losses, byes, alive, W, L, out, dqd, finished, champion: finished ? alive[0] || null : null };
+}
+
+export const currentRound = (div) => (div.rounds && div.rounds.length ? div.rounds[div.rounds.length - 1] : null);
+
+// Pair a pool: random order, odd one out gets a bye (fewest byes so far), then swap to avoid rematches.
+export function pairPool(pool, pool_name, byes, played) {
+  let list = shuffle(pool);
+  const out = { pairs: [], byes: [] };
+  if (list.length % 2 === 1) {
+    const min = Math.min(...list.map((p) => byes[p] || 0));
+    const cands = list.filter((p) => (byes[p] || 0) === min);
+    const b = cands[randInt(cands.length)];
+    out.byes.push({ pid: b, pool: pool_name });
+    list = list.filter((p) => p !== b);
+  }
+  const pairs = [];
+  for (let i = 0; i < list.length; i += 2) pairs.push([list[i], list[i + 1]]);
+  for (let i = 0; i < pairs.length; i++) {
+    if (!played.has(key(...pairs[i]))) continue;
+    for (let j = 0; j < pairs.length; j++) {
+      if (j === i) continue;
+      const [a, b] = pairs[i];
+      const [c, d] = pairs[j];
+      if (!played.has(key(a, d)) && !played.has(key(c, b))) {
+        pairs[i] = [a, d];
+        pairs[j] = [c, b];
+        break;
+      }
+      if (!played.has(key(a, c)) && !played.has(key(b, d))) {
+        pairs[i] = [a, c];
+        pairs[j] = [b, d];
+        break;
+      }
+    }
+  }
+  // An odd pool's bye can also be traded to fix a rematch that swaps could not.
+  if (out.byes.length) {
+    for (let i = 0; i < pairs.length; i++) {
+      if (!played.has(key(...pairs[i]))) continue;
+      const b = out.byes[0].pid;
+      for (const k of [0, 1]) {
+        const stay = pairs[i][1 - k];
+        if (!played.has(key(stay, b)) && (byes[pairs[i][k]] || 0) <= (byes[b] || 0)) {
+          out.byes[0] = { pid: pairs[i][k], pool: pool_name };
+          pairs[i] = [stay, b];
+          break;
+        }
+      }
+    }
+  }
+  out.pairs = pairs.map(([a, b]) => ({ a, b, rematch: played.has(key(a, b)) }));
+  return out;
+}
+
+function mkMatch(n, i, pool, a, b, rematch = false) {
+  return { id: `r${n}m${i + 1}`, pool, a, b, rematch, winner: null, loser: null, kind: null, seq: null, at: null };
+}
+
+// Builds the next round from the standings, or returns null when the division is finished.
+export function makeRound(div) {
+  const st = standing({ ...div, rounds: div.rounds });
+  if (st.alive.length <= 1) return null;
+  const n = (div.rounds || []).length + 1;
+  const prev = currentRound(div);
+  const played = playedPairs(div);
+  let matches = [];
+  let byes = [];
+  if (st.W.length === 1 && st.L.length === 1) {
+    matches = [mkMatch(n, 0, 'GF', st.W[0], st.L[0])];
+  } else if (st.W.length === 0 && st.L.length === 2 && prev && prev.matches.some((m) => m.pool === 'GF')) {
+    // The one-loss player won the Grand Final: one more deciding match.
+    matches = [mkMatch(n, 0, 'GF2', st.L[0], st.L[1])];
+  } else {
+    const w = pairPool(st.W, 'W', st.byes, played);
+    const l = pairPool(st.L, 'L', st.byes, played);
+    let i = 0;
+    for (const p of w.pairs) matches.push(mkMatch(n, i++, 'W', p.a, p.b, p.rematch));
+    for (const p of l.pairs) matches.push(mkMatch(n, i++, 'L', p.a, p.b, p.rematch));
+    byes = [...w.byes, ...l.byes];
+  }
+  return newRoundObj(n, matches, byes);
+}
+
+export function newRoundObj(n, matches, byes) {
+  return { n, matches, byes, queue: matches.map((m) => m.id), waiting: {}, onTable: {}, createdAt: Date.now() };
+}
+
+// Round 1 from the locked draw pairs ([a, b] or [a, null] for a bye).
+export function roundOneFromDraw(pairs) {
+  const matches = [];
+  const byes = [];
+  let i = 0;
+  for (const [a, b] of pairs) {
+    if (a && b) matches.push(mkMatch(1, i++, 'W', a, b));
+    else if (a || b) byes.push({ pid: a || b, pool: 'W' });
+  }
+  return newRoundObj(1, matches, byes);
+}
+
+// Rematch flags in a round after a manual swap.
+export function reflag(div, round) {
+  const others = { ...div, rounds: div.rounds.filter((r) => r.n !== round.n) };
+  const played = playedPairs(others);
+  return {
+    ...round,
+    matches: round.matches.map((m) => (m.pool === 'GF' || m.pool === 'GF2' ? m : { ...m, rematch: played.has(key(m.a, m.b)) })),
+  };
+}
+
+export function poolLabel(pool) {
+  return { W: 'Winners bracket', L: 'Losers bracket', GF: 'Grand Final', GF2: 'Grand Final decider' }[pool] || pool;
+}
+
+// ---------- Round 1 (made automatically at Start) ----------
+
+// Random round 1 pairs; with an odd number, the last one gets a bye.
+export function randomPairs(ids) {
+  const list = shuffle(ids);
+  const pairs = [];
+  for (let i = 0; i < list.length; i += 2) pairs.push([list[i], list[i + 1] ?? null]);
+  return pairs;
+}
