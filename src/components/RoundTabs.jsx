@@ -1,29 +1,37 @@
 import { useState } from 'react';
-import { Btn, Pill, Modal, Dots, BracketTag, cx } from './ui.jsx';
+import { Btn, Pill, Modal, Dots, BracketTag, LifeMark, NameTags, lifeClass, cx } from './ui.jsx';
+import { StageChip } from './StageChip.jsx';
 import { info, nameOf, resultFeed, canChange, statusLabel } from '../lib/division.js';
-import { poolLabel } from '../lib/rounds.js';
+import { poolLabel, stageLabel } from '../lib/rounds.js';
 import { fmtTime } from '../lib/persist.js';
 import { FeedTag } from './Overview.jsx';
 import { DivisionSettings } from './Roster.jsx';
-import { Champion } from './Queue.jsx';
+import { Champion, presenceTags } from './Queue.jsx';
 
 // Compact match card for the Rounds tab: tap players to swap them (current round only).
-function MatchRow({ div, m, round, sel, onTap }) {
+function MatchRow({ div, i, m, round, sel, onTap }) {
   const tappable = (p) => onTap && !m.kind && !round.onTable[m.id] && p;
-  const side = (p) => (
-    <button
-      type="button"
-      disabled={!tappable(p)}
-      onClick={() => onTap(p)}
-      className={cx('side', m.winner === p && 'won', m.loser === p && 'lost')}
-      style={{ minHeight: 56, ...(sel === p ? { borderColor: 'var(--accent)', boxShadow: '0 0 0 2px var(--accent)' } : {}) }}
-    >
-      <span className="who" style={{ fontSize: 22 }}>
-        {nameOf(div, p)}
-      </span>
-      {m.winner === p && <span className="hint">Winner</span>}
-    </button>
-  );
+  const side = (p) => {
+    const losses = i.losses[p] || 0;
+    const out = !!div.dq?.[p] || losses >= 2;
+    return (
+      <button
+        type="button"
+        disabled={!tappable(p)}
+        onClick={() => onTap(p)}
+        className={cx('side', lifeClass(losses, out), m.winner === p && 'won', m.loser === p && 'lost')}
+        style={{ minHeight: 56, ...(sel === p ? { borderColor: 'var(--accent)', boxShadow: '0 0 0 2px var(--accent)' } : {}) }}
+      >
+        <span className="nline">
+          <span className="who" style={{ fontSize: 22 }}>
+            {nameOf(div, p)}
+          </span>
+          <LifeMark losses={losses} out={out} />
+        </span>
+        {m.winner === p ? <span className="hint">Winner</span> : !m.kind && round === i.round && <NameTags tags={presenceTags(round, m, p, null)} />}
+      </button>
+    );
+  };
   return (
     <div className={cx('match', m.kind && 'done')}>
       <div className="mtop">
@@ -58,7 +66,9 @@ export function RoundView({ div, dispatch }) {
     <div>
       {i.finished && <Champion div={div} />}
       <div className="roundbar">
-        <h2>Round {round.n}</h2>
+        <h2 className="row gap-2">
+          Round {round.n} <StageChip round={round} />
+        </h2>
         <span className="muted">
           {round.matches.filter((m) => m.kind).length} of {round.matches.length} done
         </span>
@@ -93,7 +103,7 @@ export function RoundView({ div, dispatch }) {
       )}
       <div className="stack">
         {round.matches.map((m) => (
-          <MatchRow key={m.id} div={div} m={m} round={round} sel={sel} onTap={canSwap ? tap : null} />
+          <MatchRow key={m.id} div={div} i={i} m={m} round={round} sel={sel} onTap={canSwap ? tap : null} />
         ))}
       </div>
       {round.byes.length > 0 && (
@@ -117,11 +127,11 @@ export function RoundView({ div, dispatch }) {
       {past.map((r) => (
         <details key={r.n} className="panel">
           <summary className="display min-h-12 cursor-pointer py-2 text-xl">
-            Round {r.n} · {r.matches.length} matches{r.byes.length ? ` · bye: ${r.byes.map((b) => nameOf(div, b.pid)).join(', ')}` : ''}
+            Round {r.n}{stageLabel(r) !== `Round ${r.n}` ? ` · ${stageLabel(r)}` : ''} · {r.matches.length} matches{r.byes.length ? ` · bye: ${r.byes.map((b) => nameOf(div, b.pid)).join(', ')}` : ''}
           </summary>
           <div className="stack">
             {r.matches.map((m) => (
-              <MatchRow key={m.id} div={div} m={m} round={r} />
+              <MatchRow key={m.id} div={div} i={i} m={m} round={r} />
             ))}
           </div>
         </details>

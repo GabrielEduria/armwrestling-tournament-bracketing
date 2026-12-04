@@ -3,7 +3,7 @@ import { Btn, Pill, ProgressBar, cx } from './ui.jsx';
 import { info, nameOf, resultFeed } from '../lib/division.js';
 import { rankings, rankLabel } from '../lib/rankings.js';
 import { fmtTime } from '../lib/persist.js';
-import { poolLabel } from '../lib/rounds.js';
+import { poolLabel, stageLabel, isGrandFinal } from '../lib/rounds.js';
 
 export const defaultTab = (div) => {
   const st = info(div).stage;
@@ -85,10 +85,10 @@ function DivisionCard({ div, go }) {
               ))}
             </div>
           ) : (
-            <button type="button" onClick={() => go(div.id, 'next')} className="callout m-0 text-left">
+            <button type="button" onClick={() => go(div.id, 'next')} className={cx('callout m-0 text-left', isGrandFinal(i.round) && 'gf')}>
               <p className="eyebrow">
-                Now calling · Round {i.round.n}
-                {now ? ` · ${poolLabel(now.pool)}` : ''}
+                Now calling · {stageLabel(i.round)}
+                {now && !isGrandFinal(i.round) ? ` · ${poolLabel(now.pool)}` : ''}
               </p>
               <p className="names" style={{ fontSize: 28 }}>
                 {now ? (

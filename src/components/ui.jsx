@@ -79,3 +79,32 @@ export const Dots = ({ losses }) => (
     {'●'.repeat(Math.min(2, losses)) + '○'.repeat(Math.max(0, 2 - losses))}
   </span>
 );
+
+// Player status on a match card: green edge = unbeaten, muted red = one loss, grey + struck through = out.
+// Dots and the "0 L" label always show too, so colour is never the only signal.
+export const lifeClass = (losses, out) => (out || losses >= 2 ? 'life-out' : losses === 1 ? 'life-1' : 'life-0');
+
+export function LifeMark({ losses, out }) {
+  const l = out ? Math.max(2, losses) : losses;
+  return (
+    <span className="life">
+      <Dots losses={l} />
+      <span className="lcount">{out && losses < 2 ? 'Out' : `${Math.min(2, l)} L`}</span>
+    </span>
+  );
+}
+
+// At most two small tags under a name.
+export function NameTags({ tags }) {
+  const shown = tags.filter(Boolean).slice(0, 2);
+  if (!shown.length) return null;
+  return (
+    <span className="ntags">
+      {shown.map(([label, tone]) => (
+        <span key={label} className={cx('tag', tone)}>
+          {label}
+        </span>
+      ))}
+    </span>
+  );
+}

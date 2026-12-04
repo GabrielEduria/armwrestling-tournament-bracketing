@@ -167,3 +167,17 @@ export function randomPairs(ids) {
   for (let i = 0; i < list.length; i += 2) pairs.push([list[i], list[i + 1] ?? null]);
   return pairs;
 }
+
+// Stage name for a round, from how many players were alive when it was made
+// (every alive player is either in a match or has a bye).
+export function stageLabel(round) {
+  if (!round) return '';
+  if (round.matches.some((m) => m.pool === 'GF2')) return 'Grand Final, Deciding Match';
+  if (round.matches.some((m) => m.pool === 'GF')) return 'Grand Final';
+  const alive = round.matches.length * 2 + round.byes.length;
+  if (alive >= 5 && alive <= 8) return 'Quarterfinals';
+  if (alive >= 3 && alive <= 4) return 'Semifinals';
+  return `Round ${round.n}`;
+}
+
+export const isGrandFinal = (round) => !!round && round.matches.some((m) => m.pool === 'GF' || m.pool === 'GF2');

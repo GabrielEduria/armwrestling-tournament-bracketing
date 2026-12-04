@@ -2,9 +2,10 @@ import { useState } from 'react';
 import { DndContext, closestCenter, KeyboardSensor, PointerSensor, TouchSensor, useSensor, useSensors } from '@dnd-kit/core';
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { Btn, Pill, Modal, BracketTag, cx } from './ui.jsx';
+import { StageChip } from './StageChip.jsx';
+import { Btn, Pill, Modal, BracketTag, LifeMark, NameTags, lifeClass, cx } from './ui.jsx';
 import { info, nameOf, justPlayedSet, canChange } from '../lib/division.js';
-import { poolLabel } from '../lib/rounds.js';
+import { poolLabel, stageLabel, isGrandFinal } from '../lib/rounds.js';
 import { useNow } from './Roster.jsx';
 
 const clock = (t) => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
@@ -22,17 +23,25 @@ export function Champion({ div }) {
   );
 }
 
-function Side({ div, pid, i, jp, state, onClick, disabled }) {
-  const hint =
-    state === 'won'
-      ? 'Winner · tap to undo'
-      : state === 'lost'
-        ? 'Tap to make winner'
-        : [i.losses[pid] ? '1 loss' : 'Unbeaten', jp.has(pid) ? 'just played' : null].filter(Boolean).join(' · ');
+// Tags under a name (at most two): Not here / Here, Just played.
+export function presenceTags(round, m, pid, jp) {
+  const wait = round?.waiting?.[m.id];
+  const notHere = !!wait?.pids.includes(pid);
+  const here = !notHere && !!(wait || round?.onTable?.[m.id]);
+  return [notHere && ['Not here', 'bad'], jp?.has(pid) && ['Just played', 'warn'], here && ['Here', 'win']];
+}
+
+function Side({ div, pid, i, jp, m, state, onClick, disabled }) {
+  const losses = i.losses[pid] || 0;
+  const out = !!div.dq?.[pid] || losses >= 2;
+  const hint = state === 'won' ? 'Winner · tap to undo' : state === 'lost' ? 'Tap to make winner' : null;
   return (
-    <button type="button" disabled={disabled} onClick={onClick} className={cx('side', state === 'won' && 'won', state === 'lost' && 'lost')}>
-      <span className="who">{nameOf(div, pid)}</span>
-      <span className="hint">{hint}</span>
+    <button type="button" disabled={disabled} onClick={onClick} className={cx('side', lifeClass(losses, out), state === 'won' && 'won', state === 'lost' && 'lost')}>
+      <span className="nline">
+        <span className="who">{nameOf(div, pid)}</span>
+        <LifeMark losses={losses} out={out} />
+      </span>
+      {hint ? <span className="hint">{hint}</span> : <NameTags tags={presenceTags(i.round, m, pid, jp)} />}
     </button>
   );
 }
@@ -62,9 +71,9 @@ function OpenCard({ div, m, i, jp, now, dispatch, onRecorded, onNoShow, calling 
         )}
       </div>
       <div className="faceoff">
-        <Side div={div} pid={m.a} i={i} jp={jp} state="open" onClick={() => pick(m.a)} />
+        <Side div={div} pid={m.a} i={i} jp={jp} m={m} state="open" onClick={() => pick(m.a)} />
         <span className="vs">vs</span>
-        <Side div={div} pid={m.b} i={i} jp={jp} state="open" onClick={() => pick(m.b)} />
+        <Side div={div} pid={m.b} i={i} jp={jp} m={m} state="open" onClick={() => pick(m.b)} />
       </div>
       <div className="mfoot">
         <span>Tap the winner</span>
@@ -121,9 +130,9 @@ function DoneCard({ div, m, i, jp, dispatch, onBlocked }) {
         {m.kind !== 'result' && <Pill>{m.kind === 'noshow' ? 'No-show' : m.kind === 'walkover' ? 'Walkover' : 'Void'}</Pill>}
       </div>
       <div className="faceoff">
-        <Side div={div} pid={m.a} i={i} jp={jp} state={st(m.a)} onClick={() => tap(m.a)} disabled={!changeable} />
+        <Side div={div} pid={m.a} i={i} jp={jp} m={m} state={st(m.a)} onClick={() => tap(m.a)} disabled={!changeable} />
         <span className="vs">vs</span>
-        <Side div={div} pid={m.b} i={i} jp={jp} state={st(m.b)} onClick={() => tap(m.b)} disabled={!changeable} />
+        <Side div={div} pid={m.b} i={i} jp={jp} m={m} state={st(m.b)} onClick={() => tap(m.b)} disabled={!changeable} />
       </div>
     </li>
   );
@@ -150,8 +159,11 @@ export function UpNext({ div, dispatch, onRecorded }) {
   const [calling, next] = i.queue;
   return (
     <div>
-      <section className="callout sticky top-2 z-10" aria-live="polite">
-        <p className="eyebrow">Now calling{calling ? ` · ${poolLabel(calling.pool)}` : ''}</p>
+      <section className={cx('callout sticky top-2 z-10', isGrandFinal(i.round) && 'gf')} aria-live="polite">
+        <p className="eyebrow">
+          Now calling · {stageLabel(i.round)}
+          {calling && !isGrandFinal(i.round) ? ` · ${poolLabel(calling.pool)}` : ''}
+        </p>
         <p className="names">
           {calling ? (
             <>
@@ -166,7 +178,9 @@ export function UpNext({ div, dispatch, onRecorded }) {
       </section>
 
       <div className="roundbar">
-        <h2>Round {i.round.n}</h2>
+        <h2 className="row gap-2">
+          Round {i.round.n} <StageChip round={i.round} />
+        </h2>
         <span className="muted">
           {finished.length} of {i.round.matches.length} done
         </span>

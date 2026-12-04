@@ -19,6 +19,8 @@
   --out: #667085;
   --out-bg: #eceff3;
   --danger: #b42318;
+  --one: #b5524e;
+  --one-bg: #f8e7e6;
   --gold: #b8860b;
   --gold-bg: #fbf3d9;
   --silver: #6b7280;
@@ -33,7 +35,7 @@
   :root:not([data-theme='light']) {
     --bg: #0e131b; --surface: #172030; --ink: #e8edf5; --muted: #9aa6b8; --line: #2a3649;
     --accent: #7aa2ff; --accent-ink: #0b1220; --win: #3ccf9f; --win-bg: #12302a;
-    --lose: #f0b24f; --lose-bg: #342914; --out: #8a94a6; --out-bg: #1f2937; --danger: #ff8a80;
+    --lose: #f0b24f; --lose-bg: #342914; --out: #8a94a6; --out-bg: #1f2937; --danger: #ff8a80; --one: #d98a85; --one-bg: #3a2220;
     --gold: #f2c94c; --gold-bg: #332a10; --silver: #c3cad5; --silver-bg: #252d3a; --bronze: #e09a62; --bronze-bg: #33231a;
     color-scheme: dark;
   }
@@ -41,7 +43,7 @@
 :root[data-theme='dark'] {
   --bg: #0e131b; --surface: #172030; --ink: #e8edf5; --muted: #9aa6b8; --line: #2a3649;
   --accent: #7aa2ff; --accent-ink: #0b1220; --win: #3ccf9f; --win-bg: #12302a;
-  --lose: #f0b24f; --lose-bg: #342914; --out: #8a94a6; --out-bg: #1f2937; --danger: #ff8a80;
+  --lose: #f0b24f; --lose-bg: #342914; --out: #8a94a6; --out-bg: #1f2937; --danger: #ff8a80; --one: #d98a85; --one-bg: #3a2220;
   --gold: #f2c94c; --gold-bg: #332a10; --silver: #c3cad5; --silver-bg: #252d3a; --bronze: #e09a62; --bronze-bg: #33231a;
   color-scheme: dark;
 }
@@ -120,6 +122,22 @@
   .side.won { background: var(--win-bg); border-color: var(--win); }
   .side.won .hint { color: var(--win); font-weight: 600; }
   .side.lost { opacity: 0.6; }
+  /* Player status edge on match cards */
+  .side.life-0 { border-left: 8px solid var(--win); }
+  .side.life-1 { border-left: 8px solid var(--one); }
+  .side.life-out { border-left: 8px solid var(--out); }
+  .side.life-out .who { color: var(--out); text-decoration: line-through; text-decoration-thickness: 2px; }
+  .side .nline { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; min-width: 0; }
+  .life { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; font-size: 13px; color: var(--muted); white-space: nowrap; }
+  .life-1 .life .dots { color: var(--one); }
+  .lcount { font-weight: 700; font-variant-numeric: tabular-nums; }
+  .ntags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
+  .ntags .tag { font-size: 11px; padding: 1px 6px; }
+  .tag.one { background: var(--one-bg); color: var(--one); }
+  .stagechip { font-family: var(--font-display); font-weight: 700; font-size: 15px; text-transform: uppercase; letter-spacing: 0.06em; padding: 3px 10px; border-radius: 6px; background: var(--out-bg); color: var(--ink); }
+  .stagechip.gf { background: var(--gold-bg); color: var(--gold); border: 1px solid var(--gold); }
+  .callout.gf { border: 3px solid var(--gold); box-shadow: 0 0 0 3px var(--gold-bg); }
+  .callout.gf .eyebrow { color: var(--gold); opacity: 1; }
   .mfoot { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 10px; font-size: 15px; color: var(--muted); flex-wrap: wrap; }
   .handle { width: 40px; min-height: 40px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--muted); font-size: 20px; touch-action: none; cursor: grab; }
   .link { background: none; border: 0; color: var(--accent); font-weight: 600; padding: 8px 4px; min-height: 44px; text-decoration: underline; }
