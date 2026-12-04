@@ -69,6 +69,11 @@
   .roundchip { font-family: var(--font-display); font-weight: 700; font-size: 22px; background: var(--ink); color: var(--bg); padding: 2px 12px; border-radius: 6px; white-space: nowrap; }
   .status { font-size: 13px; color: var(--muted); }
   .status.bad { color: var(--danger); font-weight: 700; }
+  button.status.cloud { background: none; border: 0; padding: 2px 0; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
+  /* View-only divisions: everything inside is disabled; hide controls that only make sense when scoring */
+  .lock { border: 0; margin: 0; padding: 0; min-width: 0; }
+  .lock:disabled .handle, .lock:disabled .mfoot { display: none; }
+  .lock:disabled .side { cursor: default; }
 
   /* division switcher + tabs */
   .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }

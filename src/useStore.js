@@ -14,6 +14,10 @@ import {
   writeBackupToFolder,
 } from './lib/persist.js';
 import { info } from './lib/division.js';
+import { uploadPlan, VIEW_ACTIONS } from './lib/sync.js';
+import { startCloud, cloudErrorText } from './lib/cloud.js';
+import { getDevice, setDeviceName } from './lib/device.js';
+import { firebaseConfigured } from './lib/firebase.js';
 
 const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'division';
 
@@ -27,6 +31,14 @@ export function useStore() {
   // Backup folder: status 'unsupported' | 'none' | 'ok' | 'prompt' (needs a tap to allow again)
   const [folder, setFolder] = useState({ status: folderSupported() ? 'none' : 'unsupported', name: null, error: null });
   const dirRef = useRef(null);
+
+  // Multi-laptop sync. user: undefined = still checking, null = signed out, {email} = organizer.
+  const [cloud, setCloud] = useState({ enabled: firebaseConfigured, user: undefined, status: 'connecting', error: null, device: getDevice() });
+  const cloudApi = useRef(null);
+  const lastDocs = useRef(null); // latest Firestore snapshot, to re-apply after an import/restore
+  const serverSeen = useRef(false); // merged at least one snapshot from the server
+  const userRef = useRef(undefined);
+  const uploadedAll = useRef(false);
 
   const persist = useCallback((s, history) => {
     // localStorage is synchronous: the state is on disk before React shows it.
@@ -86,6 +98,80 @@ export function useStore() {
     };
   }, []);
 
+  const readOnly = () => firebaseConfigured && !userRef.current;
+
+  const upload = useCallback((prev, next, opts) => {
+    const api = cloudApi.current;
+    if (!api || !userRef.current) return;
+    const device = getDevice();
+    const plan = uploadPlan(prev, next, opts);
+    for (const d of plan.put) api.put(d, device);
+    for (const id of plan.del) api.del(id);
+  }, []);
+
+  // Once signed in and the server's copy has been merged, make sure every own division is in the cloud.
+  const uploadAllOnce = useCallback(() => {
+    if (uploadedAll.current || !userRef.current || !serverSeen.current || !ref.current) return;
+    uploadedAll.current = true;
+    upload(null, ref.current, { all: true });
+  }, [upload]);
+
+  const applyDocs = useCallback((docs, complete) => {
+    const prev = ref.current;
+    if (!prev) return;
+    const [n] = reduce(prev, { type: 'CLOUD_MERGE', docs, deviceId: getDevice().id, complete });
+    if (n === prev) return;
+    const next = commit(prev, n, null);
+    persist(next, false);
+    ref.current = next;
+    setState(next);
+  }, [persist]);
+
+  useEffect(() => {
+    if (!firebaseConfigured || !state) return;
+    let alive = true;
+    startCloud({
+      onAuth: (user) => {
+        userRef.current = user;
+        if (!user) uploadedAll.current = false;
+        setCloud((c) => ({ ...c, user }));
+        uploadAllOnce();
+      },
+      onDocs: (docs, { complete, pending }) => {
+        lastDocs.current = docs;
+        applyDocs(docs, complete);
+        if (complete) serverSeen.current = true;
+        setCloud((c) => ({ ...c, status: pending ? 'syncing' : complete ? 'live' : 'offline', error: c.error && complete && !pending ? null : c.error }));
+        uploadAllOnce();
+      },
+      onError: (err) => setCloud((c) => ({ ...c, error: cloudErrorText(err) })),
+    })
+      .then((api) => {
+        if (alive) cloudApi.current = api;
+        uploadAllOnce();
+      })
+      .catch((err) => setCloud((c) => ({ ...c, status: 'offline', error: cloudErrorText(err) })));
+    return () => {
+      alive = false;
+    };
+  }, [!!state, applyDocs, uploadAllOnce]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const signIn = useCallback(async (email, password) => {
+    const api = cloudApi.current;
+    if (!api) throw new Error('Still connecting to Firebase, try again in a moment.');
+    try {
+      await api.signIn(email, password);
+    } catch (e) {
+      throw new Error(cloudErrorText(e));
+    }
+  }, []);
+  const signOut = useCallback(() => cloudApi.current?.signOut(), []);
+  const renameDevice = useCallback((name) => {
+    const device = setDeviceName(name);
+    setCloud((c) => ({ ...c, device }));
+    upload(null, ref.current, { all: true }); // the other laptops show the new name
+  }, [upload]);
+
   // Saves a backup file. With a backup folder it is written there silently; otherwise it downloads.
   // Automatic backups (auto=true) never download when there is no folder, except when a division
   // finishes (keep=true), so the browser isn't filling up Downloads during the event.
@@ -143,12 +229,21 @@ export function useStore() {
     (action) => {
       const prev = ref.current;
       if (!prev) return prev;
+      // Signed-out devices (players' phones) can look but not change anything.
+      if (readOnly() && !VIEW_ACTIONS.has(action.type)) return prev;
       const [n, desc] = reduce(prev, action);
       if (n === prev) return prev;
       const next = commit(prev, n, desc);
       persist(next, !!desc);
       ref.current = next;
       setState(next);
+
+      // Send this laptop's changed divisions to the other laptops.
+      upload(prev, next);
+      if (action.type === 'REPLACE_ALL' && lastDocs.current) {
+        applyDocs(lastDocs.current, false);
+        upload(null, ref.current, { all: true });
+      }
 
       // Automatic backup files
       const before = totalResults(prev);
@@ -162,8 +257,8 @@ export function useStore() {
       }
       return next;
     },
-    [persist, backup]
+    [persist, backup, upload, applyDocs]
   );
 
-  return { state, dispatch, save, restored, setRestored, persisted, backup, lastBackup, folder, chooseFolder, reconnectFolder, forgetFolder };
+  return { state, dispatch, save, restored, setRestored, persisted, backup, lastBackup, folder, chooseFolder, reconnectFolder, forgetFolder, cloud, signIn, signOut, renameDevice };
 }

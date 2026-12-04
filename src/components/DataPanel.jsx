@@ -3,11 +3,119 @@ import { Btn, Card, H2, Modal, Pill } from './ui.jsx';
 import { listHistory, fmtTime } from '../lib/persist.js';
 import { validateImport, totalResults } from '../lib/store.js';
 import { resultFeed } from '../lib/division.js';
-import { firebaseConfigured, missingFirebaseVars, firebaseConfig, getFirebaseApp } from '../lib/firebase.js';
+import { firebaseConfigured, missingFirebaseVars, firebaseConfig } from '../lib/firebase.js';
 
 const fmtDate = (t) => (t ? new Date(t).toLocaleString() : 'unknown');
 
-export default function DataPanel({ state, dispatch, backup, save, persisted, lastBackup, folder, chooseFolder, reconnectFolder, forgetFolder }) {
+function SyncPanel({ state, cloud, signIn, signOut, renameDevice }) {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const [name, setName] = useState(cloud.device.name);
+  useEffect(() => setName(cloud.device.name), [cloud.device.name]);
+  if (!firebaseConfigured)
+    return (
+      <Card className="text-lg">
+        <p>
+          Sync is off: Firebase settings are missing (<code className="text-base">{missingFirebaseVars.join(', ')}</code>). Everything is stored on this device only and
+          works without internet.
+        </p>
+      </Card>
+    );
+  const own = state.divisions.filter((d) => !d.remote);
+  const others = state.divisions.filter((d) => d.remote);
+  const submit = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    setErr('');
+    try {
+      await signIn(email, password);
+      setPassword('');
+    } catch (x) {
+      setErr(x.message);
+    }
+    setBusy(false);
+  };
+  return (
+    <Card className="text-lg">
+      {cloud.user === undefined ? (
+        <p>Checking sign-in…</p>
+      ) : cloud.user ? (
+        <>
+          <p>
+            Signed in as <b>{cloud.user.email}</b> <Pill tone="green">organizer</Pill>
+          </p>
+          <p className="m-0">
+            Sync:{' '}
+            {cloud.status === 'live' ? (
+              <Pill tone="green">live</Pill>
+            ) : cloud.status === 'syncing' ? (
+              <Pill tone="amber">sending…</Pill>
+            ) : (
+              <Pill tone="amber">offline, changes are saved here and sent when internet is back</Pill>
+            )}
+          </p>
+        </>
+      ) : (
+        <form onSubmit={submit} className="grid gap-2">
+          <p className="m-0">
+            <b>Organizer sign-in.</b> Needed once per laptop, with internet. After that the laptop stays signed in, also offline. Without signing in, this device can only
+            view.
+          </p>
+          <input className="field" type="email" autoComplete="username" placeholder="Organizer email" aria-label="Organizer email" value={email} onChange={(e) => setEmail(e.target.value)} />
+          <input
+            className="field"
+            type="password"
+            autoComplete="current-password"
+            placeholder="Password"
+            aria-label="Password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+          <div className="row">
+            <Btn type="submit" variant="primary" disabled={busy || !email || !password}>
+              {busy ? 'Signing in…' : 'Sign in'}
+            </Btn>
+          </div>
+          {err && <p className="err">{err}</p>}
+        </form>
+      )}
+      {cloud.error && <p className="err">{cloud.error}</p>}
+
+      <form
+        className="row"
+        onSubmit={(e) => {
+          e.preventDefault();
+          renameDevice(name);
+        }}
+      >
+        <label className="row flex-1 gap-2">
+          <span>This laptop's name</span>
+          <input className="field min-w-[10rem] flex-1" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Table 1" aria-label="This laptop's name" />
+        </label>
+        <Btn type="submit" disabled={!cloud.user || name.trim() === cloud.device.name}>
+          Save name
+        </Btn>
+      </form>
+      <p className="muted m-0">
+        Runs here: {own.length ? own.map((d) => d.name).join(', ') : 'nothing yet'}. On other laptops:{' '}
+        {others.length ? others.map((d) => `${d.name} (${d.ownerName})`).join(', ') : 'none yet'}.
+      </p>
+      <p className="muted m-0">
+        Each division is run by the laptop that created it; the others see it live, view only. If a laptop breaks, open its division on another laptop and use Take over.
+        Firebase project: {firebaseConfig.projectId}.
+      </p>
+      {cloud.user && (
+        <div className="row">
+          <Btn onClick={signOut}>Sign out</Btn>
+        </div>
+      )}
+    </Card>
+  );
+}
+
+export default function DataPanel({ state, dispatch, backup, save, persisted, lastBackup, folder, chooseFolder, reconnectFolder, forgetFolder, cloud, signIn, signOut, renameDevice }) {
   const [hist, setHist] = useState([]);
   const [restore, setRestore] = useState(null);
   const [imp, setImp] = useState(null); // {state, error}
@@ -17,6 +125,7 @@ export default function DataPanel({ state, dispatch, backup, save, persisted, la
   useEffect(() => {
     listHistory().then(setHist);
   }, [state.version]);
+  const viewOnly = cloud.enabled && !cloud.user; // signed-out device: no import, restore or reset
 
   const onFile = async (e) => {
     const f = e.target.files?.[0];
@@ -60,6 +169,9 @@ export default function DataPanel({ state, dispatch, backup, save, persisted, la
 
   return (
     <div>
+      <H2>Laptops & sync</H2>
+      <SyncPanel {...{ state, cloud, signIn, signOut, renameDevice }} />
+
       <H2>Save status</H2>
       <Card className="text-lg">
         <p>
@@ -123,14 +235,18 @@ export default function DataPanel({ state, dispatch, backup, save, persisted, la
         <Btn variant="primary" onClick={() => backup(null)}>
           {folder.status === 'ok' ? 'Save backup now' : 'Download backup'}
         </Btn>
-        <label className="btn ghost cursor-pointer">
-          Import backup
-          <input type="file" accept="application/json,.json" className="sr-only" onChange={onFile} />
-        </label>
+        {!viewOnly && (
+          <label className="btn ghost cursor-pointer">
+            Import backup
+            <input type="file" accept="application/json,.json" className="sr-only" onChange={onFile} />
+          </label>
+        )}
         <Btn onClick={copy}>Copy JSON</Btn>
         {copied && <span className="self-center">{copied}</span>}
       </Card>
 
+      {!viewOnly && (
+        <>
       <H2>Restore previous state</H2>
       <Card className="gap-0">
         {hist.length === 0 && <p className="muted">No snapshots yet.</p>}
@@ -149,29 +265,22 @@ export default function DataPanel({ state, dispatch, backup, save, persisted, la
         ))}
       </Card>
 
+        </>
+      )}
+
       <H2>Paper log (all divisions, one line each)</H2>
       <pre className="panel block whitespace-pre-wrap font-mono text-sm">{paper || '(no results yet)'}</pre>
 
-      <H2>Several devices</H2>
-      <Card className="text-lg">
-        Everything is stored on this device only and works without Wi-Fi. There is no live sync between devices (that needs a server). To move a tournament to
-        another device, Download backup here and Import it there.
-        <p className="mt-2">
-          Firebase:{' '}
-          {firebaseConfigured && getFirebaseApp() ? (
-            <Pill tone="green">connected to {firebaseConfig.projectId}</Pill>
-          ) : (
-            <Pill tone="amber">not configured (missing {missingFirebaseVars.join(', ')})</Pill>
-          )}
-        </p>
-      </Card>
-
+      {!viewOnly && (
+        <>
       <H2>New tournament</H2>
       <Card>
         <Btn variant="danger" onClick={() => setReset(true)}>
           New tournament…
         </Btn>
       </Card>
+        </>
+      )}
 
       <Modal
         open={!!restore}

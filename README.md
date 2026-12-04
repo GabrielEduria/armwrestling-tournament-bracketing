@@ -26,3 +26,16 @@ http(s) or localhost; it does not work from `file://`.
 - `src/lib/firebase.js` – Firebase settings read from `VITE_FIREBASE_*` environment variables (`.env.local`)
 - `src/components/` – screens (`Queue.jsx` is the Up Next screen: banner + match cards)
 - `legacy/` – the earlier single-file version
+
+## Several laptops (Firebase sync)
+
+- Each division is run by the laptop that created it. The other laptops see it live, view only.
+- Every laptop keeps its own full copy (localStorage + IndexedDB) and keeps scoring without internet;
+  changes are sent when the connection is back.
+- Organizers sign in once per laptop (Data → Laptops & sync) with the Firebase Email/Password account.
+  Signed-out devices (players' phones) can only view.
+- If a laptop breaks: open its division on another laptop and press **Take over**.
+- Firestore layout: `events/main/divisions/{divisionId}` with `{ json, name, owner, ownerName, updatedAt }`.
+- Code: `src/lib/sync.js` (pure merge/upload logic, tested in `src/test/sync.test.js`),
+  `src/lib/cloud.js` (Firebase calls), `src/lib/device.js` (this laptop's id and name).
+- Without the `VITE_FIREBASE_*` variables the app runs fully local, as before.

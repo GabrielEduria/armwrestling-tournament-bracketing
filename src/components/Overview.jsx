@@ -51,7 +51,10 @@ function DivisionCard({ div, go }) {
     <section className="panel content-start">
       <button type="button" onClick={() => go(div.id, defaultTab(div))} className="flex min-h-12 items-start justify-between gap-2 text-left">
         <h2 className="text-3xl leading-tight">{div.name}</h2>
-        <StageBadge stage={i.stage} />
+        <span className="row shrink-0 gap-1">
+          {div.remote && <Pill>{div.ownerName}</Pill>}
+          <StageBadge stage={i.stage} />
+        </span>
       </button>
       {i.stage === 'setup' ? (
         <p className="muted m-0">
@@ -118,7 +121,7 @@ function DivisionCard({ div, go }) {
   );
 }
 
-export default function Overview({ state, dispatch }) {
+export default function Overview({ state, dispatch, viewOnly }) {
   const [name, setName] = useState('');
   const go = (div, tab) => dispatch({ type: 'SET_VIEW', div, tab });
   const filter = state.feedFilter || 'all';
@@ -141,12 +144,12 @@ export default function Overview({ state, dispatch }) {
           <DivisionCard key={d.id} div={d} go={go} />
         ))}
       </div>
-      <form onSubmit={add} className="row mt-3">
+      {!viewOnly && <form onSubmit={add} className="row mt-3">
         <input value={name} onChange={(e) => setName(e.target.value)} placeholder="New division name" aria-label="New division name" className="field flex-1" style={{ background: 'var(--surface)' }} />
         <Btn type="submit" variant="primary">
           + Add division
         </Btn>
-      </form>
+      </form>}
 
       <h2 className="section-title">Recent results</h2>
       <div className="chips">

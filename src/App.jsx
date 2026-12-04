@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useStore } from './useStore.js';
-import { Btn, cx } from './components/ui.jsx';
+import { Btn, Modal, cx } from './components/ui.jsx';
 import Overview from './components/Overview.jsx';
 import Roster from './components/Roster.jsx';
 import { UpNext } from './components/Queue.jsx';
@@ -27,7 +27,9 @@ const THEMES = { system: 'Auto', light: 'Light', dark: 'Dark' };
 const NEXT_THEME = { system: 'light', light: 'dark', dark: 'system' };
 
 export default function App() {
-  const { state, dispatch, save, restored, setRestored, persisted, backup, lastBackup, folder, chooseFolder, reconnectFolder, forgetFolder } = useStore();
+  const store = useStore();
+  const { state, dispatch, save, restored, setRestored, persisted, backup, lastBackup, folder, chooseFolder, reconnectFolder, forgetFolder, cloud, signIn, signOut, renameDevice } = store;
+  const [takeOver, setTakeOver] = useState(false);
   const [toast, setToast] = useState(null);
   const toastTimer = useRef(null);
   const theme = state?.theme || 'system';
@@ -49,6 +51,9 @@ export default function App() {
   };
 
   const i = div ? info(div) : null;
+  // View-only: signed-out devices see everything but change nothing; other laptops' divisions are view-only here.
+  const viewOnly = cloud.enabled && !cloud.user;
+  const locked = viewOnly || !!div?.remote;
   const chip = !div
     ? tab === 'data'
       ? 'Data'
@@ -61,7 +66,7 @@ export default function App() {
 
   let body;
   if (!div) {
-    body = tab === 'data' ? <DataPanel {...{ state, dispatch, backup, save, persisted, lastBackup, folder, chooseFolder, reconnectFolder, forgetFolder }} /> : <Overview state={state} dispatch={dispatch} />;
+    body = tab === 'data' ? <DataPanel {...{ state, dispatch, backup, save, persisted, lastBackup, folder, chooseFolder, reconnectFolder, forgetFolder, cloud, signIn, signOut, renameDevice }} /> : <Overview state={state} dispatch={dispatch} viewOnly={viewOnly} />;
   } else {
     const tabs = i.stage === 'setup' ? SETUP_TABS : PLAY_TABS;
     const t = tabs.some(([k]) => k === tab) ? tab : tabs[0][0];
@@ -74,13 +79,46 @@ export default function App() {
             </button>
           ))}
         </nav>
-        {t === 'roster' && <Roster div={div} dispatch={dispatch} />}
+        {div.remote && (
+          <div className="notice no-print">
+            <span className="flex-1">
+              <b>{div.ownerName}</b> runs this division. View only on this laptop; it updates live.
+            </span>
+            {!viewOnly && <Btn onClick={() => setTakeOver(true)}>Take over</Btn>}
+          </div>
+        )}
+        <fieldset className="lock" disabled={locked}>
         {t === 'next' && <UpNext div={div} dispatch={dispatch} onRecorded={onRecorded} />}
         {t === 'round' && <RoundView div={div} dispatch={dispatch} />}
         {t === 'standings' && <Standings div={div} dispatch={dispatch} />}
         {t === 'rankings' && <Rankings div={div} dispatch={dispatch} />}
         {t === 'results' && <Results div={div} dispatch={dispatch} />}
         {t === 'champion' && <ChampionTab div={div} />}
+        </fieldset>
+        <Modal
+          open={takeOver}
+          title={`Run ${div.name} on this laptop?`}
+          onClose={() => setTakeOver(false)}
+          actions={
+            <>
+              <Btn onClick={() => setTakeOver(false)}>Cancel</Btn>
+              <Btn
+                variant="danger"
+                onClick={() => {
+                  setTakeOver(false);
+                  dispatch({ type: 'TAKE_OVER', divId: div.id });
+                }}
+              >
+                Take over
+              </Btn>
+            </>
+          }
+        >
+          <p>
+            Only do this if <b>{div.ownerName}</b> is broken or switched off. From now on this laptop records results for {div.name}, and {div.ownerName} becomes view only
+            for it. Results entered on {div.ownerName} that never reached the internet are not included.
+          </p>
+        </Modal>
       </>
     );
   }
@@ -100,6 +138,21 @@ export default function App() {
           <span className={cx('status', save.error && 'bad')} role="status" title={save.error || 'Saved after every action'}>
             {save.error ? 'SAVE FAILED' : `Saved ${fmtTime(save.at)}`}
           </span>
+          {cloud.enabled && (
+            <button type="button" className={cx('status cloud', cloud.error && 'bad')} onClick={() => go(null, 'data')} title={cloud.error || 'Laptops & sync'}>
+              {cloud.error
+                ? 'Sync problem'
+                : cloud.user === undefined
+                  ? 'Connecting…'
+                  : !cloud.user
+                    ? 'View only · Sign in'
+                    : cloud.status === 'live'
+                      ? '● Live'
+                      : cloud.status === 'syncing'
+                        ? 'Syncing…'
+                        : 'Offline · will sync'}
+            </button>
+          )}
         </div>
       </header>
 
@@ -140,6 +193,22 @@ export default function App() {
           <Btn variant="primary" onClick={reconnectFolder}>
             Allow
           </Btn>
+        </div>
+      )}
+      {viewOnly && cloud.user === null && (
+        <div className="notice no-print">
+          <span className="flex-1">View only. Organizers: sign in on this laptop to run divisions.</span>
+          <Btn variant="primary" onClick={() => go(null, 'data')}>
+            Sign in
+          </Btn>
+        </div>
+      )}
+      {cloud.error && (
+        <div className="notice bad no-print" role="alert">
+          <span className="flex-1">Sync: {cloud.error}</span>
+          <button type="button" className="link" onClick={() => go(null, 'data')}>
+            Details
+          </button>
         </div>
       )}
       {restored && (

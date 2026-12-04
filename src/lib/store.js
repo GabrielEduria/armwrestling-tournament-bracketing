@@ -2,6 +2,7 @@
 import * as R from './rounds.js';
 import { uid } from './random.js';
 import { normName, cleanName, nameOf, info, canChange } from './division.js';
+import { mergeCloud, isRemote } from './sync.js';
 
 export const SCHEMA = 2;
 
@@ -111,7 +112,21 @@ function replaceCurrent(d, round) {
 // Returns [newState, description]. Description becomes lastAction (restore list); null = view-only change.
 export function reduce(state, a) {
   const divName = (id) => state.divisions.find((d) => d.id === id)?.name || '';
+  // Divisions run by another laptop are view-only here (until taken over).
+  if (a.divId && a.type !== 'TAKE_OVER' && isRemote(state.divisions.find((d) => d.id === a.divId))) return [state, null];
   switch (a.type) {
+    // ----- multi-laptop sync -----
+    case 'CLOUD_MERGE':
+      return [mergeCloud(state, a.docs, a.deviceId, { complete: a.complete }), null];
+    case 'TAKE_OVER':
+      return [
+        updDiv(state, a.divId, (d) => {
+          if (!isRemote(d)) return d;
+          const { remote, owner, ownerName, cloudAt, ...own } = d;
+          return own;
+        }),
+        `Took over ${divName(a.divId)} on this laptop`,
+      ];
     case 'SET_VIEW':
       return [{ ...state, view: { div: a.div ?? null, tab: a.tab } }, null];
     case 'THEME':
@@ -385,7 +400,8 @@ export function reduce(state, a) {
     case 'REPLACE_ALL':
       return [{ ...a.state, version: state.version, savedAt: state.savedAt }, a.label || 'Replaced state'];
     case 'NEW_TOURNAMENT':
-      return [{ ...initialState(), theme: state.theme }, 'New tournament'];
+      // Clears this laptop's own divisions; divisions run by other laptops stay visible.
+      return [{ ...initialState(), theme: state.theme, divisions: state.divisions.filter(isRemote) }, 'New tournament'];
     default:
       return [state, null];
   }
