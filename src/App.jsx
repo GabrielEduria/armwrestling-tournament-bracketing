@@ -10,7 +10,7 @@ import DataPanel from './components/DataPanel.jsx';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
 import { info, nameOf } from './lib/division.js';
 import { fmtTime } from './lib/persist.js';
-import { allMatches } from './lib/rounds.js';
+import { allMatches, stageLabel } from './lib/rounds.js';
 
 const SETUP_TABS = [['roster', 'Roster']];
 const PLAY_TABS = [
@@ -42,7 +42,7 @@ export const tabsFor = (stage) => (stage === 'setup' ? SETUP_TABS : PLAY_TABS);
 
 export default function App() {
   const store = useStore();
-  const { state, dispatch, save, restored, setRestored, persisted, backup, lastBackup, folder, chooseFolder, reconnectFolder, forgetFolder, cloud, signIn, signOut, renameDevice } = store;
+  const { state, dispatch, save, restored, setRestored, persisted, backup, lastBackup, folder, chooseFolder, reconnectFolder, forgetFolder, cloud, signIn, signOut, renameDevice, testSync } = store;
   const [takeOver, setTakeOver] = useState(false);
   const [toast, setToast] = useState(null);
   const [crash, setCrash] = useState(null);
@@ -86,11 +86,11 @@ export default function App() {
       ? 'Not started'
       : i.stage === 'finished'
         ? 'Finished'
-        : `Round ${i.round.n}`;
+        : stageLabel(i.round);
 
   let body;
   if (!div) {
-    body = tab === 'data' ? <DataPanel {...{ state, dispatch, backup, save, persisted, lastBackup, folder, chooseFolder, reconnectFolder, forgetFolder, cloud, signIn, signOut, renameDevice }} /> : <Overview state={state} dispatch={dispatch} viewOnly={viewOnly} />;
+    body = tab === 'data' ? <DataPanel {...{ state, dispatch, backup, save, persisted, lastBackup, folder, chooseFolder, reconnectFolder, forgetFolder, cloud, signIn, signOut, renameDevice, testSync }} /> : <Overview state={state} dispatch={dispatch} viewOnly={viewOnly} />;
   } else {
     const tabs = tabsFor(i.stage);
     const t = tabs.some(([k]) => k === tab) ? tab : tabs[0][0];

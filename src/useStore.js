@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { reduce, commit, initialState, totalResults, validateImport } from './lib/store.js';
 import {
   saveLocal,
+  LS_KEY,
   saveIdb,
   loadState,
   requestPersistence,
@@ -80,6 +81,26 @@ export function useStore() {
     };
   }, []);
 
+  // Two tabs of the app on the same laptop: when another tab saves, take its newer copy at once,
+  // so an old tab can never save an outdated tournament over newer results.
+  useEffect(() => {
+    const onStorage = (e) => {
+      if (e.key !== LS_KEY || !e.newValue || !ref.current) return;
+      try {
+        const parsed = JSON.parse(e.newValue);
+        if ((parsed.savedAt || 0) <= (ref.current.savedAt || 0) || validateImport(parsed)) return;
+        const other = { ...parsed, view: ref.current.view }; // keep showing this tab's own screen
+        ref.current = other;
+        setState(other);
+        setSave({ at: other.savedAt, error: null });
+      } catch {
+        /* ignore a half-written value */
+      }
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
+
   // Save on every way the page can go away.
   useEffect(() => {
     const flush = () => {
@@ -141,9 +162,11 @@ export function useStore() {
         lastDocs.current = docs;
         applyDocs(docs, complete);
         if (complete) serverSeen.current = true;
-        setCloud((c) => ({ ...c, status: pending ? 'syncing' : complete ? 'live' : 'offline', error: c.error && complete && !pending ? null : c.error }));
+        // The error stays until a later save is accepted by the server (onSaved), so it can't flash and vanish.
+        setCloud((c) => ({ ...c, status: pending ? 'syncing' : complete ? 'live' : 'offline' }));
         uploadAllOnce();
       },
+      onSaved: () => setCloud((c) => (c.error ? { ...c, error: null } : c)),
       onError: (err) => setCloud((c) => ({ ...c, error: cloudErrorText(err) })),
     })
       .then((api) => {
@@ -166,6 +189,17 @@ export function useStore() {
     }
   }, []);
   const signOut = useCallback(() => cloudApi.current?.signOut(), []);
+  const testSync = useCallback(async () => {
+    const api = cloudApi.current;
+    if (!api) throw new Error('Still connecting to Firebase.');
+    try {
+      await api.test(userRef.current?.uid);
+      setCloud((c) => ({ ...c, error: null }));
+      upload(null, ref.current, { all: true }); // resend everything now that it works
+    } catch (e) {
+      throw new Error(cloudErrorText(e));
+    }
+  }, [upload]);
   const renameDevice = useCallback((name) => {
     const device = setDeviceName(name);
     setCloud((c) => ({ ...c, device }));
@@ -260,5 +294,5 @@ export function useStore() {
     [persist, backup, upload, applyDocs]
   );
 
-  return { state, dispatch, save, restored, setRestored, persisted, backup, lastBackup, folder, chooseFolder, reconnectFolder, forgetFolder, cloud, signIn, signOut, renameDevice };
+  return { state, dispatch, save, restored, setRestored, persisted, backup, lastBackup, folder, chooseFolder, reconnectFolder, forgetFolder, cloud, signIn, signOut, renameDevice, testSync };
 }

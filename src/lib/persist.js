@@ -51,7 +51,14 @@ function txDone(tx) {
 // Writes current state and appends a history snapshot (unless addHistory is false), trimming to 20.
 export async function saveIdb(state, addHistory = true) {
   const db = await openDb();
-  const tx = db.transaction([KV, HIST], 'readwrite');
+  // 'strict' makes the browser flush the save to the disk before reporting it done, so a power cut
+  // right after a result can't lose it (Chrome's default only hands it to the operating system).
+  let tx;
+  try {
+    tx = db.transaction([KV, HIST], 'readwrite', { durability: 'strict' });
+  } catch {
+    tx = db.transaction([KV, HIST], 'readwrite');
+  }
   const plain = JSON.parse(JSON.stringify(state));
   tx.objectStore(KV).put(plain, 'current');
   if (addHistory) {

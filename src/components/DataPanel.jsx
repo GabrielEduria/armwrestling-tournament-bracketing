@@ -7,7 +7,8 @@ import { firebaseConfigured, missingFirebaseVars, firebaseConfig } from '../lib/
 
 const fmtDate = (t) => (t ? new Date(t).toLocaleString() : 'unknown');
 
-function SyncPanel({ state, cloud, signIn, signOut, renameDevice }) {
+function SyncPanel({ state, cloud, signIn, signOut, renameDevice, testSync }) {
+  const [test, setTest] = useState(null); // {busy} | {ok} | {err}
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
@@ -44,8 +45,35 @@ function SyncPanel({ state, cloud, signIn, signOut, renameDevice }) {
       ) : cloud.user ? (
         <>
           <p>
-            Signed in as <b>{cloud.user.email}</b> <Pill tone="green">organizer</Pill>
+            Signed in as <b>{cloud.user.email}</b>
           </p>
+          <p className="m-0 text-base">
+            Your UID: <code style={{ userSelect: 'all', wordBreak: 'break-all' }}>{cloud.user.uid}</code>{' '}
+            <button type="button" className="link" onClick={() => navigator.clipboard?.writeText(cloud.user.uid)}>
+              Copy
+            </button>
+            <br />
+            <span className="muted">This exact UID must be in Firebase → Firestore Database → Rules, or nothing from this laptop is saved online.</span>
+          </p>
+          <div className="row">
+            <Btn
+              variant="primary"
+              disabled={test?.busy}
+              onClick={async () => {
+                setTest({ busy: true });
+                try {
+                  await testSync();
+                  setTest({ ok: true });
+                } catch (e) {
+                  setTest({ err: e.message });
+                }
+              }}
+            >
+              {test?.busy ? 'Testing…' : 'Test sync'}
+            </Btn>
+            {test?.ok && <Pill tone="green">works: saved and read back from Firebase</Pill>}
+          </div>
+          {test?.err && <p className="err">Test failed: {test.err}</p>}
           <p className="m-0">
             Sync:{' '}
             {cloud.status === 'live' ? (
@@ -115,7 +143,7 @@ function SyncPanel({ state, cloud, signIn, signOut, renameDevice }) {
   );
 }
 
-export default function DataPanel({ state, dispatch, backup, save, persisted, lastBackup, folder, chooseFolder, reconnectFolder, forgetFolder, cloud, signIn, signOut, renameDevice }) {
+export default function DataPanel({ state, dispatch, backup, save, persisted, lastBackup, folder, chooseFolder, reconnectFolder, forgetFolder, cloud, signIn, signOut, renameDevice, testSync }) {
   const [hist, setHist] = useState([]);
   const [restore, setRestore] = useState(null);
   const [imp, setImp] = useState(null); // {state, error}
@@ -170,7 +198,7 @@ export default function DataPanel({ state, dispatch, backup, save, persisted, la
   return (
     <div>
       <H2>Laptops & sync</H2>
-      <SyncPanel {...{ state, cloud, signIn, signOut, renameDevice }} />
+      <SyncPanel {...{ state, cloud, signIn, signOut, renameDevice, testSync }} />
 
       <H2>Save status</H2>
       <Card className="text-lg">

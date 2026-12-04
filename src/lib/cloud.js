@@ -38,12 +38,25 @@ async function connect() {
     (err) => handlers.onError?.(err)
   );
 
-  const report = (err) => handlers.onError?.(err);
+  // Every write reports back: onSaved when the server accepted it, onError when it refused it.
+  const track = (p, what) =>
+    p.then(
+      () => handlers.onSaved?.(what),
+      (err) => handlers.onError?.(err, what)
+    );
   return {
     signIn: (email, password) => authMod.signInWithEmailAndPassword(auth, email.trim(), password),
     signOut: () => authMod.signOut(auth),
-    put: (div, device) => fs.setDoc(fs.doc(col, div.id), toDoc(div, device)).catch(report),
-    del: (id) => fs.deleteDoc(fs.doc(col, id)).catch(report),
+    put: (div, device) => track(fs.setDoc(fs.doc(col, div.id), toDoc(div, device)), div.id),
+    del: (id) => track(fs.deleteDoc(fs.doc(col, id)), id),
+    // "Test sync" button: writes and reads back one small document, waiting for the server (max 15 s).
+    async test(uid) {
+      const ref = fs.doc(db, 'events', 'main', 'checks', uid || 'anonymous');
+      const timeout = new Promise((_, rej) => setTimeout(() => rej(Object.assign(new Error('No answer from Firebase within 15 seconds (no internet?).'), { code: 'timeout' })), 15000));
+      await Promise.race([fs.setDoc(ref, { at: Date.now() }), timeout]);
+      await Promise.race([fs.getDocFromServer(ref), timeout]);
+      return true;
+    },
   };
 }
 
@@ -55,6 +68,7 @@ export function cloudErrorText(err) {
   if (code === 'auth/too-many-requests') return 'Too many tries. Wait a few minutes and try again.';
   if (code === 'auth/network-request-failed') return 'No internet. Sign in needs internet once; after that the laptop stays signed in offline.';
   if (code === 'permission-denied')
-    return 'Firestore refused the change. Check that this laptop is signed in with the organizer account and that the Firestore rules use its UID.';
+    return 'Firestore refused to save. The account signed in here is not the one allowed in the Firestore rules: compare "Your UID" (Data → Laptops & sync) with the UID in Firebase → Firestore → Rules.';
+  if (code === 'timeout') return err.message;
   return err?.message || String(err);
 }
