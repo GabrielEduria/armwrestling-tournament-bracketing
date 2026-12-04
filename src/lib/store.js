@@ -165,6 +165,30 @@ export function reduce(state, a) {
       });
       return [s, added.length === 1 ? `Added ${added[0]}` : `Added ${added.length} players`];
     }
+    case 'LATE_JOIN': {
+      // A late player (a.pid, already on the roster) or a new name (a.name), only during round 1.
+      let desc = null;
+      const s = updDiv(state, a.divId, (d) => {
+        if (!R.lateJoinOpen(d)) return d;
+        let players = d.players;
+        let pid = a.pid;
+        if (pid) {
+          const p = players.find((x) => x.id === pid);
+          if (!p || (d.drawn || []).includes(pid)) return d;
+          players = players.map((x) => (x.id === pid ? { ...x, checkedIn: true, late: false } : x));
+        } else {
+          const name = cleanName(a.name || '');
+          if (!name || isDuplicate(d, name)) return d;
+          pid = uid('p');
+          players = [...players, { id: pid, name, checkedIn: true, late: false }];
+        }
+        const r1 = R.addToRoundOne(d.rounds[0], pid);
+        const opp = r1.matches.length > d.rounds[0].matches.length ? r1.matches[r1.matches.length - 1].a : null;
+        desc = `${d.name}: ${nameOf({ players }, pid)} joined round 1 late${opp ? `, plays ${nameOf(d, opp)}` : ' (bye for now)'}`;
+        return { ...d, players, drawn: [...(d.drawn || []), pid], rounds: [r1] };
+      });
+      return [s, desc];
+    }
     case 'EDIT_PLAYER':
       return [
         updDiv(state, a.divId, (d) =>

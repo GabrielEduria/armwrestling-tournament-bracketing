@@ -99,7 +99,7 @@ export function pairPool(pool, pool_name, byes, played) {
   return out;
 }
 
-function mkMatch(n, i, pool, a, b, rematch = false) {
+export function mkMatch(n, i, pool, a, b, rematch = false) {
   return { id: `r${n}m${i + 1}`, pool, a, b, rematch, winner: null, loser: null, kind: null, seq: null, at: null };
 }
 
@@ -181,3 +181,17 @@ export function stageLabel(round) {
 }
 
 export const isGrandFinal = (round) => !!round && round.matches.some((m) => m.pool === 'GF' || m.pool === 'GF2');
+
+// A late player can still join while round 1 is being played (round 2 not made yet).
+export const lateJoinOpen = (div) => !!div.started && (div.rounds || []).length === 1 && !standing(div).finished;
+
+// Put a late player into round 1: they take on the player who had a bye, or get the bye themselves
+// (then the next late arrival takes them on).
+export function addToRoundOne(round, pid) {
+  if (round.byes.length) {
+    const [b, ...rest] = round.byes;
+    const m = mkMatch(1, round.matches.length, 'W', b.pid, pid);
+    return { ...round, matches: [...round.matches, m], byes: rest, queue: [...round.queue, m.id] };
+  }
+  return { ...round, byes: [...round.byes, { pid, pool: 'W' }] };
+}
