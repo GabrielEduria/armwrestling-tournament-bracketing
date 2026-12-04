@@ -156,7 +156,11 @@ export function UpNext({ div, dispatch, onRecorded }) {
     dispatch({ type: 'REORDER', divId: div.id, order: arrayMove(ids, ids.indexOf(active.id), ids.indexOf(over.id)) });
   };
   const finished = i.round.matches.filter((m) => m.kind).sort((a, b) => b.seq - a.seq);
-  const [calling, next] = i.queue;
+  const calling = i.queue[0];
+  // Same rule the app applies after each result: whoever is pulling now is not called straight again.
+  const rest = i.queue.slice(1);
+  const fresh = (m) => ![m.a, m.b].some((p) => p === calling.a || p === calling.b);
+  const next = !rest[0] || fresh(rest[0]) || i.round.onTable[rest[0].id] ? rest[0] : rest.find((m) => fresh(m) && !i.round.waiting[m.id]) || rest[0];
   return (
     <div>
       <section className={cx('callout sticky top-2 z-10', isGrandFinal(i.round) && 'gf')} aria-live="polite">

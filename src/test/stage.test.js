@@ -55,3 +55,26 @@ describe('calling order of a new round', () => {
     expect(restOrder({ rounds: [] }, next)).toEqual(['n1', 'n2', 'n3']);
   });
 });
+
+describe('nobody is called twice in a row unless they are the only option', () => {
+  it('after every result, the next called match avoids the two who just pulled when it can', () => {
+    let checked = 0;
+    for (let rep = 0; rep < 200; rep++) {
+      let { s, divId } = makeDivision(5 + (rep % 22));
+      s = run(s, { type: 'START', divId });
+      s = playOut(s, divId);
+      const d = div(s, divId);
+      const ms = d.rounds.flatMap((r) => r.matches.map((m) => ({ ...m, rn: r.n }))).filter((m) => m.kind === 'result').sort((a, b) => a.seq - b.seq);
+      for (let k = 1; k < ms.length; k++) {
+        const prev = ms[k - 1];
+        const tired = (m) => [m.a, m.b].some((p) => p === prev.a || p === prev.b);
+        if (!tired(ms[k])) continue;
+        // allowed only if every match still open at that moment had one of them
+        const stillOpen = ms.filter((m) => m.rn === ms[k].rn && m.seq >= ms[k].seq);
+        expect(stillOpen.every(tired)).toBe(true);
+        checked++;
+      }
+    }
+    expect(checked).toBeGreaterThan(0); // the unavoidable ones (last players left) do happen
+  });
+});

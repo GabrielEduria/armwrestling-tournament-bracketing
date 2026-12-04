@@ -143,6 +143,23 @@ export function restOrder(div, matches) {
     .map((x) => x.m.id);
 }
 
+// After a result: if the next match to call has a player from the match that just ended, call the
+// first open match without them instead (only that one match moves up). When every open match has
+// one of them (for example the last players left), the order stays as it is.
+export function restFirst(round, pulled) {
+  if (!round || !pulled?.size) return round;
+  const byId = Object.fromEntries(round.matches.map((m) => [m.id, m]));
+  const open = round.queue.filter((id) => byId[id] && !byId[id].kind);
+  if (open.length < 2) return round;
+  const tired = (id) => pulled.has(byId[id].a) || pulled.has(byId[id].b);
+  const first = open[0];
+  if (!tired(first) || round.onTable?.[first]) return round;
+  const pick = open.find((id) => !tired(id) && !round.waiting?.[id]);
+  if (!pick) return round;
+  const done = round.queue.filter((id) => !open.includes(id));
+  return { ...round, queue: [pick, ...open.filter((id) => id !== pick), ...done] };
+}
+
 export function newRoundObj(n, matches, byes, queue = matches.map((m) => m.id)) {
   return { n, matches, byes, queue, waiting: {}, onTable: {}, createdAt: Date.now() };
 }

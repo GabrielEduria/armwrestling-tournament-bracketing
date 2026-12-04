@@ -254,7 +254,8 @@ export function reduce(state, a) {
         const seq = d.seq + 1;
         const kind = a.type === 'RECORD' ? 'result' : 'noshow';
         desc = `${d.name}: ${nameOf(d, winner)} def. ${nameOf(d, loser)}${kind === 'noshow' ? ' (no-show)' : ''}`;
-        return setRound({ ...d, seq }, patchMatch(round, m.id, { winner, loser, kind, seq, at: Date.now() }));
+        const d2 = setRound({ ...d, seq }, patchMatch(round, m.id, { winner, loser, kind, seq, at: Date.now() }));
+        return replaceCurrent(d2, R.restFirst(R.currentRound(d2), new Set([m.a, m.b])));
       });
       return [s, desc];
     }
