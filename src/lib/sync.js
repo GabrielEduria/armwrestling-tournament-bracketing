@@ -24,10 +24,18 @@ export function toDoc(div, device) {
   };
 }
 
+// The document text each remote division was made from. Two saves can carry the same updatedAt
+// (same millisecond), so "unchanged" is decided by the text itself, never by the time alone.
+const sourceJson = new WeakMap();
+
 export function fromDoc(id, doc) {
   const d = JSON.parse(doc.json);
-  return { ...d, id, remote: true, owner: doc.owner, ownerName: doc.ownerName || 'another laptop', cloudAt: doc.updatedAt || 0 };
+  const out = { ...d, id, remote: true, owner: doc.owner, ownerName: doc.ownerName || 'another laptop', cloudAt: doc.updatedAt || 0 };
+  sourceJson.set(out, doc.json);
+  return out;
 }
+
+const sameDoc = (d, doc) => isRemote(d) && d.owner === doc.owner && d.ownerName === (doc.ownerName || 'another laptop') && sourceJson.get(d) === doc.json;
 
 // Which own divisions changed between two states: {put: [division], del: [divisionId]}.
 // The reducer never mutates, so a changed division is a new object.
@@ -60,7 +68,7 @@ export function mergeCloud(state, docs, deviceId, { complete = true } = {}) {
     const doc = byId.get(d.id);
     if (doc && doc.owner !== deviceId) {
       // Run by another laptop (also after that laptop took this division over).
-      if (isRemote(d) && d.cloudAt === doc.updatedAt && d.owner === doc.owner) out.push(d);
+      if (sameDoc(d, doc)) out.push(d);
       else {
         try {
           out.push(fromDoc(d.id, doc));

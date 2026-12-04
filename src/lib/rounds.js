@@ -219,11 +219,12 @@ export const lateJoinOpen = (div) => !!div.started && (div.rounds || []).length 
 
 // Put a late player into round 1: they take on the player who had a bye, or get the bye themselves
 // (then the next late arrival takes them on).
-export function addToRoundOne(round, pid) {
-  if (round.byes.length) {
-    const [b, ...rest] = round.byes;
+// A player disqualified while holding the bye is skipped: the late player never faces them.
+export function addToRoundOne(round, pid, dq = {}) {
+  const b = round.byes.find((x) => !dq[x.pid]);
+  if (b) {
     const m = mkMatch(1, round.matches.length, 'W', b.pid, pid);
-    return { ...round, matches: [...round.matches, m], byes: rest, queue: [...round.queue, m.id] };
+    return { ...round, matches: [...round.matches, m], byes: round.byes.filter((x) => x !== b), queue: [...round.queue, m.id] };
   }
   return { ...round, byes: [...round.byes, { pid, pool: 'W' }] };
 }

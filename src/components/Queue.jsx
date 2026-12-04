@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { DndContext, closestCenter, KeyboardSensor, PointerSensor, TouchSensor, useSensor, useSensors } from '@dnd-kit/core';
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
@@ -46,12 +46,13 @@ function Side({ div, pid, i, jp, m, state, onClick, disabled }) {
   );
 }
 
-function OpenCard({ div, m, i, jp, now, dispatch, onRecorded, onNoShow, calling }) {
+function OpenCard({ div, m, i, jp, now, dispatch, onRecorded, onNoShow, calling, tapOk }) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: m.id });
   const [ask, setAsk] = useState(false);
   const wait = i.round.waiting[m.id];
   const overdue = wait && now - wait.since >= (div.noShowMinutes ?? 10) * 60000;
   const pick = (winner) => {
+    if (!tapOk()) return;
     dispatch({ type: 'RECORD', divId: div.id, matchId: m.id, winner });
     onRecorded(div.id, m.id);
   };
@@ -114,10 +115,10 @@ function OpenCard({ div, m, i, jp, now, dispatch, onRecorded, onNoShow, calling 
   );
 }
 
-function DoneCard({ div, m, i, jp, dispatch, onBlocked }) {
+function DoneCard({ div, m, i, jp, dispatch, onBlocked, tapOk }) {
   const changeable = m.kind === 'result' || m.kind === 'noshow';
   const tap = (p) => {
-    if (!changeable) return;
+    if (!changeable || !tapOk()) return;
     const c = canChange(div, m.id);
     if (!c.ok) return onBlocked(c.why);
     dispatch({ type: p === m.winner ? 'UNDO_RESULT' : 'CHANGE_RESULT', divId: div.id, matchId: m.id });
@@ -144,6 +145,15 @@ export function UpNext({ div, dispatch, onRecorded }) {
   const now = useNow(15000);
   const [noShow, setNoShow] = useState(null);
   const [blocked, setBlocked] = useState(null);
+  // After a tap the cards move (the next match slides into the same spot), so a quick second tap
+  // would land on a different match. Taps within 0.7 s of a recorded tap are ignored.
+  const lockUntil = useRef(0);
+  const tapOk = () => {
+    const t = Date.now();
+    if (t < lockUntil.current) return false;
+    lockUntil.current = t + 700;
+    return true;
+  };
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 120, tolerance: 6 } }),
@@ -211,7 +221,7 @@ export function UpNext({ div, dispatch, onRecorded }) {
         <SortableContext items={ids} strategy={verticalListSortingStrategy}>
           <ol className="stack m-0 p-0">
             {i.queue.map((m, idx) => (
-              <OpenCard key={m.id} div={div} m={m} i={i} jp={jp} now={now} dispatch={dispatch} onRecorded={onRecorded} onNoShow={(mm, p) => setNoShow({ m: mm, p })} calling={idx === 0} />
+              <OpenCard key={m.id} div={div} m={m} i={i} jp={jp} now={now} dispatch={dispatch} onRecorded={onRecorded} onNoShow={(mm, p) => setNoShow({ m: mm, p })} calling={idx === 0} tapOk={tapOk} />
             ))}
           </ol>
         </SortableContext>
@@ -219,7 +229,7 @@ export function UpNext({ div, dispatch, onRecorded }) {
       {finished.length > 0 && (
         <ol className="stack m-0 mt-3 p-0">
           {finished.map((m) => (
-            <DoneCard key={m.id} div={div} m={m} i={i} jp={jp} dispatch={dispatch} onBlocked={setBlocked} />
+            <DoneCard key={m.id} div={div} m={m} i={i} jp={jp} dispatch={dispatch} onBlocked={setBlocked} tapOk={tapOk} />
           ))}
         </ol>
       )}

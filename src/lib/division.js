@@ -100,6 +100,9 @@ export function canChange(div, matchId) {
   if (ri < 0) return { ok: false, why: 'Match not found.' };
   const m = rounds[ri].matches.find((x) => x.id === matchId);
   if (m.kind !== 'result' && m.kind !== 'noshow') return { ok: false, why: 'Walkovers from a DQ cannot be changed here. Use Data → Restore previous state.' };
+  // Reopening this match would put a disqualified player back in the queue.
+  const dqd = [m.a, m.b].find((p) => div.dq?.[p]);
+  if (dqd) return { ok: false, why: `${nameOf(div, dqd)} was disqualified after this match, so it can't be changed here. Use Data → Restore previous state.` };
   if (ri === rounds.length - 1) return { ok: true };
   const st = standing(div);
   if (ri === rounds.length - 2 || (st.finished && ri === rounds.length - 1)) {

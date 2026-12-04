@@ -182,7 +182,7 @@ export function reduce(state, a) {
           pid = uid('p');
           players = [...players, { id: pid, name, checkedIn: true, late: false }];
         }
-        const r1 = R.addToRoundOne(d.rounds[0], pid);
+        const r1 = R.addToRoundOne(d.rounds[0], pid, d.dq);
         const opp = r1.matches.length > d.rounds[0].matches.length ? r1.matches[r1.matches.length - 1].a : null;
         desc = `${d.name}: ${nameOf({ players }, pid)} joined round 1 late${opp ? `, plays ${nameOf(d, opp)}` : ' (bye for now)'}`;
         return { ...d, players, drawn: [...(d.drawn || []), pid], rounds: [r1] };
@@ -361,6 +361,7 @@ export function reduce(state, a) {
         const round = R.currentRound(d);
         if (!round || a.a === a.b || info(d).finished) return d;
         const slotOf = (p) => {
+          if (d.dq[p]) return null; // a disqualified player is never swapped back in
           const m = round.matches.find((x) => x.a === p || x.b === p);
           if (m) return m.kind || round.onTable[m.id] ? null : m;
           return round.byes.some((b) => b.pid === p) ? 'bye' : null;
