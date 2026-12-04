@@ -40,3 +40,18 @@ describe('name colour classes', () => {
     expect(lifeClass(0, true)).toBe('life-out');
   });
 });
+
+import { restOrder } from '../lib/rounds.js';
+describe('calling order of a new round', () => {
+  const m = (id, pool, a, b, seq = null, kind = null) => ({ id, pool, a, b, seq, kind });
+  it('keeps Winners before Losers and puts whoever just pulled last within the bracket', () => {
+    const prev = { rounds: [{ matches: [m('o1', 'W', 'a', 'x', 1, 'result'), m('o2', 'W', 'b', 'y', 2, 'result'), m('o3', 'W', 'c', 'z', 3, 'result'), m('o4', 'W', 'd', 'w', 4, 'result')] }] };
+    // c and d pulled last (seq 3, 4); x and w lost and are now in Losers
+    const next = [m('n1', 'W', 'd', 'c'), m('n2', 'W', 'a', 'b'), m('n3', 'L', 'w', 'y'), m('n4', 'L', 'x', 'z')];
+    expect(restOrder(prev, next)).toEqual(['n2', 'n1', 'n4', 'n3']);
+  });
+  it('never changes the pairings, and keeps the original order when nobody has pulled', () => {
+    const next = [m('n1', 'W', 'a', 'b'), m('n2', 'W', 'c', 'd'), m('n3', 'L', 'e', 'f')];
+    expect(restOrder({ rounds: [] }, next)).toEqual(['n1', 'n2', 'n3']);
+  });
+});

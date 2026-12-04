@@ -125,11 +125,26 @@ export function makeRound(div) {
     for (const p of l.pairs) matches.push(mkMatch(n, i++, 'L', p.a, p.b, p.rematch));
     byes = [...w.byes, ...l.byes];
   }
-  return newRoundObj(n, matches, byes);
+  return newRoundObj(n, matches, byes, restOrder(div, matches));
 }
 
-export function newRoundObj(n, matches, byes) {
-  return { n, matches, byes, queue: matches.map((m) => m.id), waiting: {}, onTable: {}, createdAt: Date.now() };
+// Calling order for a new round. The bracket order stays as in a normal arm wrestling event
+// (Winners bracket matches first, then Losers bracket), and the pairings never change. Inside each
+// bracket, matches whose players pulled most recently are called last, so nobody pulls twice in a
+// row when another match can go first. Applied once when the round is made; dragging still works.
+export function restOrder(div, matches) {
+  const last = {};
+  for (const m of allMatches(div)) if (m.kind && m.seq) for (const p of [m.a, m.b]) last[p] = Math.max(last[p] || 0, m.seq);
+  const tired = (m) => Math.max(last[m.a] || 0, last[m.b] || 0);
+  const group = { W: 0, L: 1, GF: 2, GF2: 3 };
+  return matches
+    .map((m, i) => ({ m, i }))
+    .sort((x, y) => (group[x.m.pool] ?? 9) - (group[y.m.pool] ?? 9) || tired(x.m) - tired(y.m) || x.i - y.i)
+    .map((x) => x.m.id);
+}
+
+export function newRoundObj(n, matches, byes, queue = matches.map((m) => m.id)) {
+  return { n, matches, byes, queue, waiting: {}, onTable: {}, createdAt: Date.now() };
 }
 
 // Round 1 from the locked draw pairs ([a, b] or [a, null] for a bye).
