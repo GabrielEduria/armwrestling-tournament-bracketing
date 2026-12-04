@@ -103,8 +103,14 @@ export async function renderCertificate(c, scale = 1) {
   };
 
   // "TOP 1–5": italic serif, bigger for the podium, metallic with a glow.
-  if (img && c.metal) text('place', c.place, { upper: true, spacing: 0.04, font: 'Playfair Display', weight: 900, italic: true, serif: true, big: c.rank <= 3, metal: c.metal });
-  else text('place', c.place, { upper: true, spacing: 0.06 });
+  const serif = { font: 'Playfair Display', weight: 900, italic: true, serif: true };
+  if (img && c.metal) text('place', c.place, { ...serif, upper: true, spacing: 0.04, big: c.rank <= 3, metal: c.metal });
+  // 6th and below: "TOP 6 · HEAVYWEIGHT" (6th–10th) or "Thank you for competing · Heavyweight",
+  // in the same italic serif, in the design's red.
+  else if (img && TIERS[c.tier].withDivision) {
+    const line = c.division ? `${c.place}  ·  ${c.division}` : c.place;
+    text('place', line, { ...serif, upper: c.rank <= 10, spacing: c.rank <= 10 ? 0.04 : 0.01 });
+  } else text('place', c.place, { upper: true, spacing: 0.06 });
   text('name', c.name, { spacing: 0.02, shadow: dark });
   text('division', c.division, img ? { upper: true, spacing: 0.08 } : { font: 'Barlow', weight: 600 });
   text('date', c.date, { font: 'Barlow', weight: 600 });

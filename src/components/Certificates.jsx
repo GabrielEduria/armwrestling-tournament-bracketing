@@ -8,7 +8,7 @@ import { renderCertificate, certificatePdf, fontsReady, safeFileName } from '../
 import { folderSupported, getCertFolder, pickCertFolder, folderPermission } from '../lib/persist.js';
 
 const pad = (n) => String(n).padStart(2, '0');
-export const certFileName = (c) => `${pad(c.rank)} ${c.rank <= 5 ? `TOP ${c.rank} - ` : '- '}${safeFileName(c.name)}.pdf`;
+export const certFileName = (c) => `${pad(c.rank)} ${c.rank <= 10 ? `TOP ${c.rank} - ` : '- '}${safeFileName(c.name)}.pdf`;
 
 // Rankings tab (finished divisions): preview the certificates and save them as PDF files, one per
 // player, into a folder on this laptop. Nothing is printed from here: print the files later.

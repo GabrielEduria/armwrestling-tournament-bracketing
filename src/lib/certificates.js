@@ -14,12 +14,15 @@ const TOP5 = {
   },
 };
 
-// 6th and below: light design (Canva DAHcyUFk4WM), A4 landscape. No place line on this one.
+// 6th and below: light design (Canva DAHcyUFk4WM), A4 landscape.
+// One line under the name: "TOP 6 · HEAVYWEIGHT" for 6th–10th, "Thank you for competing ·
+// Heavyweight" from 11th down (the division is part of that line on this design).
 const REST = {
   file: 'certificates/regular.jpg',
+  withDivision: true,
   fields: {
     name: { top: 42.2, left: 15, width: 70, size: 14, color: '#1d2b4a' },
-    division: { top: 49.6, left: 25, width: 50, size: 4.6, color: '#b3202c' },
+    place: { top: 49.7, left: 20, width: 60, size: 5.4, color: '#b3202c' },
   },
 };
 
@@ -40,7 +43,10 @@ export const FALLBACK_FIELDS = {
 export const tierOf = (rank) => (rank <= 3 ? 'special' : rank <= 5 ? 'honor' : 'regular');
 
 const ORD = (n) => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
-export const placeText = (rank) => (rank <= 5 ? `Top ${rank}` : `${ORD(rank)} Place`);
+// Top 1–10 get their place on the certificate; everyone else gets a thank-you line.
+export const THANKS = 'Thank you for competing';
+export const placeText = (rank) => (rank <= 10 ? `Top ${rank}` : THANKS);
+export const ordinal = ORD;
 // Colour of the place text: gold, silver, bronze for the podium; 4th–5th keep the design's orange.
 export const metalOf = (rank) => ['gold', 'silver', 'bronze'][rank - 1] || (rank <= 5 ? 'flame' : null);
 
