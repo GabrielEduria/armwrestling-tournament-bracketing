@@ -241,7 +241,7 @@
 .cert-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .cert-text { position: absolute; margin: 0; text-align: center; line-height: 1.1; overflow-wrap: anywhere; }
 .cert-name { font-weight: 700; letter-spacing: 0.02em; }
-.has-img .cert-name { text-shadow: 0 0.4mm 1.2mm rgba(0, 0, 0, 0.8); }
+.has-img:not(.cert-regular) .cert-name { text-shadow: 0 0.4mm 1.2mm rgba(0, 0, 0, 0.8); }
 .has-img .cert-div { font-family: var(--font-display); font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; }
 .cert-place { font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
 .cert-div, .cert-date { font-family: var(--font-body); }
@@ -252,6 +252,12 @@
 .cert-event { position: absolute; top: 16%; left: 10%; width: 80%; margin: 0; text-align: center; font-size: 7mm; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; }
 .cert-title { position: absolute; top: 23%; left: 10%; width: 80%; margin: 0; text-align: center; font-size: 11mm; font-weight: 700; }
 .cert-special .cert-place, .cert-special .cert-title { color: #8a6508; }
+/* "TOP 1/2/3" in metallic gold, silver, bronze with a glow; 4th–5th in the design's orange */
+.cert-place.metal { font-weight: 800; letter-spacing: 0.12em; color: transparent; -webkit-background-clip: text; background-clip: text; }
+.metal-gold { background-image: linear-gradient(180deg, #fffbe0 0%, #ffe066 40%, #f0b400 58%, #fff0a0 100%); filter: drop-shadow(0 0 1.8mm rgba(255, 200, 40, 0.75)); }
+.metal-silver { background-image: linear-gradient(180deg, #ffffff 0%, #eef1f5 40%, #b8c0cc 58%, #ffffff 100%); filter: drop-shadow(0 0 1.8mm rgba(230, 238, 255, 0.65)); }
+.metal-bronze { background-image: linear-gradient(180deg, #ffe6cf 0%, #f2a66a 40%, #c8743a 58%, #ffd2ac 100%); filter: drop-shadow(0 0 1.8mm rgba(240, 140, 60, 0.7)); }
+.metal-flame { background-image: linear-gradient(180deg, #ffe0bd 0%, #ff9a3c 45%, #f06a1e 60%, #ffc08a 100%); filter: drop-shadow(0 0 1.2mm rgba(255, 120, 40, 0.5)); }
 @page cert { size: A4 landscape; margin: 0; }
 @media print {
   body.printing-certs #root { display: none !important; }

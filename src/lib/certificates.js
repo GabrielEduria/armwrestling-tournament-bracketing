@@ -4,21 +4,29 @@
 // text placed on top (positions in % of the page, font size in mm). Without an image a plain
 // built-in design is used, so printing always works.
 
-// APEX Year Ender design (Canva DAHcyT9-kK0), A4 landscape, dark background.
-const APEX = {
+// Top 5: APEX Year Ender design (Canva DAHcyT9-kK0), A4 landscape, dark background.
+const TOP5 = {
   file: 'certificates/special.jpg',
   fields: {
     name: { top: 47.6, left: 20, width: 60, size: 14, color: '#ffffff' },
-    place: { top: 59.4, left: 25, width: 50, size: 7, color: '#ff8a2a' },
+    place: { top: 58.2, left: 25, width: 50, size: 11 },
     division: { top: 73.8, left: 30, width: 40, size: 5.4, color: '#ffffff' },
   },
 };
 
-// Until separate 4th–5th and 6th+ designs exist, every tier uses the same one.
+// 6th and below: light design (Canva DAHcyUFk4WM), A4 landscape. No place line on this one.
+const REST = {
+  file: 'certificates/regular.jpg',
+  fields: {
+    name: { top: 42.2, left: 15, width: 70, size: 14, color: '#1d2b4a' },
+    division: { top: 49.6, left: 25, width: 50, size: 4.6, color: '#b3202c' },
+  },
+};
+
 export const TIERS = {
-  special: { label: '1st–3rd', ...APEX },
-  honor: { label: '4th–5th', ...APEX },
-  regular: { label: '6th and below', ...APEX },
+  special: { label: '1st–3rd', ...TOP5 },
+  honor: { label: '4th–5th', ...TOP5 },
+  regular: { label: '6th and below', ...REST },
 };
 
 // Text positions for the built-in design (no image).
@@ -32,13 +40,15 @@ export const FALLBACK_FIELDS = {
 export const tierOf = (rank) => (rank <= 3 ? 'special' : rank <= 5 ? 'honor' : 'regular');
 
 const ORD = (n) => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
-export const placeText = (rank) => (rank === 1 ? '1st Place · Champion' : `${ORD(rank)} Place`);
+export const placeText = (rank) => (rank <= 5 ? `Top ${rank}` : `${ORD(rank)} Place`);
+// Colour of the place text: gold, silver, bronze for the podium; 4th–5th keep the design's orange.
+export const metalOf = (rank) => ['gold', 'silver', 'bronze'][rank - 1] || (rank <= 5 ? 'flame' : null);
 
 // One certificate per ranked player, in place order. which: 'top' (1–5), 'rest' (6+), 'all'.
 export function certificateList(ranked, which = 'all') {
   return ranked
     .filter((e) => (which === 'top' ? e.rank <= 5 : which === 'rest' ? e.rank > 5 : true))
-    .map((e) => ({ pid: e.pid, rank: e.rank, tier: tierOf(e.rank), place: placeText(e.rank) }));
+    .map((e) => ({ pid: e.pid, rank: e.rank, tier: tierOf(e.rank), place: placeText(e.rank), metal: metalOf(e.rank) }));
 }
 
 export const certificateFiles = () => [...new Set(Object.values(TIERS).map((t) => t.file))];

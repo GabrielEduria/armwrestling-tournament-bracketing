@@ -37,7 +37,7 @@ function Page({ c, name, division, event, date, image }) {
           <p className="cert-title">{c.tier === 'regular' ? 'Certificate of Participation' : 'Certificate of Achievement'}</p>
         </>
       )}
-      {text('place', 'cert-place', c.place)}
+      {text('place', cx('cert-place', image && c.metal && `metal metal-${c.metal}`), c.place)}
       {text('name', 'cert-name', name)}
       {text('division', 'cert-div', division)}
       {text('date', 'cert-date', date)}
