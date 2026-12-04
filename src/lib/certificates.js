@@ -1,8 +1,8 @@
 // Printable A4 certificates after a division finishes.
 // Three designs: 1st–3rd special, 4th–5th semi-special, 6th and below regular.
 // A design is a background image exported from Canva (public/certificates/), with the player's
-// text placed on top (positions in % of the page, font size in mm). Without an image a plain
-// built-in design is used, so printing always works.
+// text placed on top (positions in % of the page, font size in mm). Drawn by certRender.js.
+// Without an image a plain built-in design is used, so saving always works.
 
 // Top 5: APEX Year Ender design (Canva DAHcyT9-kK0), A4 landscape, dark background.
 const TOP5 = {
@@ -31,10 +31,10 @@ export const TIERS = {
 
 // Text positions for the built-in design (no image).
 export const FALLBACK_FIELDS = {
-  place: { top: 36, left: 10, width: 80, size: 8 },
-  name: { top: 45, left: 10, width: 80, size: 15 },
-  division: { top: 60, left: 10, width: 80, size: 6 },
-  date: { top: 80, left: 10, width: 80, size: 4.5 },
+  place: { top: 40, left: 15, width: 70, size: 8, color: '#8a6508' },
+  name: { top: 49, left: 10, width: 80, size: 15, color: '#1a1a1a' },
+  division: { top: 64, left: 15, width: 70, size: 6, color: '#1a1a1a' },
+  date: { top: 80, left: 15, width: 70, size: 4.5, color: '#5b6676' },
 };
 
 export const tierOf = (rank) => (rank <= 3 ? 'special' : rank <= 5 ? 'honor' : 'regular');

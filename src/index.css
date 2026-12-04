@@ -233,36 +233,11 @@
   .print-only-area .no-print { display: none !important; }
 }
 
-/* ---------- Certificates (A4) ---------- */
+/* ---------- Certificates (A4 landscape preview; files are drawn on a canvas) ---------- */
 .certs { position: fixed; inset: 0; z-index: 100; background: #5b6676; overflow: auto; }
 .certs-bar { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; padding: 10px 16px; background: var(--surface); color: var(--ink); border-bottom: 1px solid var(--line); }
-.certs-pages { display: grid; justify-content: center; gap: 24px; padding: 24px; }
-.cert { page: cert; position: relative; width: 297mm; height: 210mm; overflow: hidden; background: #fff; color: #1a1a1a; box-shadow: 0 4px 24px rgba(0, 0, 0, 0.35); font-family: var(--font-display); }
-.cert-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.cert-text { position: absolute; margin: 0; text-align: center; line-height: 1.1; overflow-wrap: anywhere; }
-.cert-name { font-weight: 700; letter-spacing: 0.02em; }
-.has-img:not(.cert-regular) .cert-name { text-shadow: 0 0.4mm 1.2mm rgba(0, 0, 0, 0.8); }
-.has-img .cert-div { font-family: var(--font-display); font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; }
-.cert-place { font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
-.cert-div, .cert-date { font-family: var(--font-body); }
-/* Built-in fallback design (used until the Canva images are in public/certificates/) */
-.cert-frame { position: absolute; inset: 10mm; border: 3mm double #8a94a6; border-radius: 4mm; }
-.cert-special .cert-frame { border-color: #b8860b; box-shadow: inset 0 0 0 3mm #fbf3d9; }
-.cert-honor .cert-frame { border-color: #6b7280; box-shadow: inset 0 0 0 2mm #eef0f3; }
-.cert-event { position: absolute; top: 16%; left: 10%; width: 80%; margin: 0; text-align: center; font-size: 7mm; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; }
-.cert-title { position: absolute; top: 23%; left: 10%; width: 80%; margin: 0; text-align: center; font-size: 11mm; font-weight: 700; }
-.cert-special .cert-place, .cert-special .cert-title { color: #8a6508; }
-/* "TOP 1/2/3" in metallic gold, silver, bronze with a glow; 4th–5th in the design's orange */
-.cert-place.metal { font-weight: 800; letter-spacing: 0.12em; color: transparent; -webkit-background-clip: text; background-clip: text; }
-.metal-gold { background-image: linear-gradient(180deg, #fffbe0 0%, #ffe066 40%, #f0b400 58%, #fff0a0 100%); filter: drop-shadow(0 0 1.8mm rgba(255, 200, 40, 0.75)); }
-.metal-silver { background-image: linear-gradient(180deg, #ffffff 0%, #eef1f5 40%, #b8c0cc 58%, #ffffff 100%); filter: drop-shadow(0 0 1.8mm rgba(230, 238, 255, 0.65)); }
-.metal-bronze { background-image: linear-gradient(180deg, #ffe6cf 0%, #f2a66a 40%, #c8743a 58%, #ffd2ac 100%); filter: drop-shadow(0 0 1.8mm rgba(240, 140, 60, 0.7)); }
-.metal-flame { background-image: linear-gradient(180deg, #ffe0bd 0%, #ff9a3c 45%, #f06a1e 60%, #ffc08a 100%); filter: drop-shadow(0 0 1.2mm rgba(255, 120, 40, 0.5)); }
-@page cert { size: A4 landscape; margin: 0; }
-@media print {
-  body.printing-certs #root { display: none !important; }
-  body.printing-certs .certs { position: static; background: none; overflow: visible; }
-  body.printing-certs .certs-pages { display: block; padding: 0; }
-  body.printing-certs .cert { box-shadow: none; break-after: page; page-break-after: always; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  body.printing-certs .cert:last-child { break-after: auto; page-break-after: auto; }
-}
+.certs-pages { display: grid; justify-items: center; gap: 24px; padding: 24px; }
+.cert-img { display: block; width: min(1000px, 100%); aspect-ratio: 297 / 210; background: #e5e7eb; box-shadow: 0 4px 24px rgba(0, 0, 0, 0.35); }
+.cert-wait { animation: pulse 1.2s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: 0.6; } }
+

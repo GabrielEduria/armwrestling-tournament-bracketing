@@ -19,3 +19,11 @@ describe('certificates', () => {
     expect(rest.every((c) => c.tier === 'regular')).toBe(true);
   });
 });
+
+import { certFileName } from '../components/Certificates.jsx';
+describe('certificate file names', () => {
+  it('sort by place and are safe for Windows', () => {
+    expect(certFileName({ rank: 1, name: 'Pedro Santos' })).toBe('01 TOP 1 - Pedro Santos.pdf');
+    expect(certFileName({ rank: 12, name: 'Ana "AJ" / Cruz?' })).toBe('12 - Ana AJ Cruz.pdf');
+  });
+});

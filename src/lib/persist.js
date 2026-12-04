@@ -221,3 +221,11 @@ export async function writeBackupToFolder(dir, state, reason) {
   await w.close();
   return name;
 }
+
+// Certificates folder (separate from the backup folder), remembered like the backup folder.
+export const getCertFolder = () => kvGet('certDir');
+export async function pickCertFolder() {
+  const dir = await window.showDirectoryPicker({ id: 'awb-certificates', mode: 'readwrite', startIn: 'documents' });
+  await kvSet('certDir', dir);
+  return dir;
+}
