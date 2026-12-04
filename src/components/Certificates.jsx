@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { Btn } from './ui.jsx';
 import { nameOf } from '../lib/division.js';
 import { rankings } from '../lib/rankings.js';
-import { certificateList } from '../lib/certificates.js';
+import { certificateList, BATCHES } from '../lib/certificates.js';
 import { renderCertificate, certificatePdf, fontsReady, safeFileName } from '../lib/certRender.js';
 import { folderSupported, getCertFolder, pickCertFolder, folderPermission } from '../lib/persist.js';
 
@@ -47,8 +47,7 @@ export default function Certificates({ div }) {
   }, [which, key]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!finished || !ranked.length) return null;
-  const top = ranked.filter((e) => e.rank <= 5).length;
-  const rest = ranked.length - top;
+  const batch = BATCHES.find((b) => b[0] === which);
 
   const open = (w) => {
     setWhich(w);
@@ -69,7 +68,7 @@ export default function Certificates({ div }) {
         const blob = await certificatePdf(canvases);
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
-        a.download = `${safeFileName(div.name)} certificates ${which === 'top' ? 'top 5' : '6th and below'}.pdf`;
+        a.download = `${safeFileName(div.name)} certificates ${batch[1]}.pdf`;
         a.click();
         setTimeout(() => URL.revokeObjectURL(a.href), 5000);
         setDone(`Downloaded one PDF with ${list.length} certificates.`);
@@ -99,15 +98,17 @@ export default function Certificates({ div }) {
   return (
     <>
       <div className="row no-print mb-3">
-        <Btn onClick={() => open('top')}>Certificates 1st–5th ({top})</Btn>
-        {rest > 0 && <Btn onClick={() => open('rest')}>Certificates 6th and below ({rest})</Btn>}
+        {BATCHES.map(([key, label]) => {
+          const n = certificateList(ranked, key).length;
+          return n > 0 && <Btn key={key} onClick={() => open(key)}>Certificates {label} ({n})</Btn>;
+        })}
       </div>
       {which &&
         createPortal(
           <div className="certs">
             <div className="certs-bar">
               <b>
-                {list.length} certificate{list.length === 1 ? '' : 's'} · {which === 'top' ? '1st–5th (laminated)' : '6th and below (bond paper)'}
+                {list.length} certificate{list.length === 1 ? '' : 's'} · {batch[2]}
               </b>
               <span className="row gap-2">
                 <Btn variant="primary" onClick={() => save(false)} disabled={!!busy}>

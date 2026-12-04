@@ -16,7 +16,7 @@ const TOP5 = {
 
 // 6th and below: light design (Canva DAHcyUFk4WM), A4 landscape.
 // One line under the name: "TOP 6 · HEAVYWEIGHT" for 6th–10th, "Thank you for competing ·
-// Heavyweight" from 11th down (the division is part of that line on this design).
+// Heavyweight" from 11th down ("Thank you for participating") (the division is part of that line on this design).
 const REST = {
   file: 'certificates/regular.jpg',
   withDivision: true,
@@ -44,16 +44,24 @@ export const tierOf = (rank) => (rank <= 3 ? 'special' : rank <= 5 ? 'honor' : '
 
 const ORD = (n) => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
 // Top 1–10 get their place on the certificate; everyone else gets a thank-you line.
-export const THANKS = 'Thank you for competing';
+export const THANKS = 'Thank you for participating';
 export const placeText = (rank) => (rank <= 10 ? `Top ${rank}` : THANKS);
 export const ordinal = ORD;
 // Colour of the place text: gold, silver, bronze for the podium; 4th–5th keep the design's orange.
 export const metalOf = (rank) => ['gold', 'silver', 'bronze'][rank - 1] || (rank <= 5 ? 'flame' : null);
 
-// One certificate per ranked player, in place order. which: 'top' (1–5), 'rest' (6+), 'all'.
+// Certificate batches shown in Rankings: [key, button label, batch description, first, last place].
+export const BATCHES = [
+  ['top', '1st–5th', '1st–5th (laminated)', 1, 5],
+  ['mid', '6th–10th', '6th–10th (bond paper)', 6, 10],
+  ['rest', '11th and below', '11th and below (bond paper)', 11, Infinity],
+];
+
+// One certificate per ranked player, in place order. which: a BATCHES key, or 'all'.
 export function certificateList(ranked, which = 'all') {
+  const b = BATCHES.find((x) => x[0] === which);
   return ranked
-    .filter((e) => (which === 'top' ? e.rank <= 5 : which === 'rest' ? e.rank > 5 : true))
+    .filter((e) => !b || (e.rank >= b[3] && e.rank <= b[4]))
     .map((e) => ({ pid: e.pid, rank: e.rank, tier: tierOf(e.rank), place: placeText(e.rank), metal: metalOf(e.rank) }));
 }
 
