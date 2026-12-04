@@ -237,10 +237,12 @@
 .certs { position: fixed; inset: 0; z-index: 100; background: #5b6676; overflow: auto; }
 .certs-bar { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; padding: 10px 16px; background: var(--surface); color: var(--ink); border-bottom: 1px solid var(--line); }
 .certs-pages { display: grid; justify-content: center; gap: 24px; padding: 24px; }
-.cert { page: cert; position: relative; width: 210mm; height: 297mm; overflow: hidden; background: #fff; color: #1a1a1a; box-shadow: 0 4px 24px rgba(0, 0, 0, 0.35); font-family: var(--font-display); }
+.cert { page: cert; position: relative; width: 297mm; height: 210mm; overflow: hidden; background: #fff; color: #1a1a1a; box-shadow: 0 4px 24px rgba(0, 0, 0, 0.35); font-family: var(--font-display); }
 .cert-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .cert-text { position: absolute; margin: 0; text-align: center; line-height: 1.1; overflow-wrap: anywhere; }
-.cert-name { font-weight: 700; }
+.cert-name { font-weight: 700; letter-spacing: 0.02em; }
+.has-img .cert-name { text-shadow: 0 0.4mm 1.2mm rgba(0, 0, 0, 0.8); }
+.has-img .cert-div { font-family: var(--font-display); font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; }
 .cert-place { font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
 .cert-div, .cert-date { font-family: var(--font-body); }
 /* Built-in fallback design (used until the Canva images are in public/certificates/) */
@@ -250,7 +252,7 @@
 .cert-event { position: absolute; top: 16%; left: 10%; width: 80%; margin: 0; text-align: center; font-size: 7mm; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; }
 .cert-title { position: absolute; top: 23%; left: 10%; width: 80%; margin: 0; text-align: center; font-size: 11mm; font-weight: 700; }
 .cert-special .cert-place, .cert-special .cert-title { color: #8a6508; }
-@page cert { size: A4 portrait; margin: 0; }
+@page cert { size: A4 landscape; margin: 0; }
 @media print {
   body.printing-certs #root { display: none !important; }
   body.printing-certs .certs { position: static; background: none; overflow: visible; }

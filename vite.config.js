@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import { readdirSync, existsSync } from 'node:fs';
 
 // Emits sw.js with a precache list of every built file, so the app opens offline after the first load.
 function offlineServiceWorker() {
@@ -8,7 +9,9 @@ function offlineServiceWorker() {
     apply: 'build',
     generateBundle(_opts, bundle) {
       const files = Object.keys(bundle).filter((f) => !f.endsWith('.map'));
-      const assets = ['./', './index.html', './manifest.webmanifest', './icon.svg', ...files.map((f) => './' + f)];
+      // Certificate designs too, so certificates print with no internet at the venue.
+      const certs = existsSync('public/certificates') ? readdirSync('public/certificates').map((f) => './certificates/' + f) : [];
+      const assets = ['./', './index.html', './manifest.webmanifest', './icon.svg', ...certs, ...files.map((f) => './' + f)];
       const version = files.join('|').length + '-' + Date.now();
       const sw = `const CACHE = 'awb-${version}';
 const ASSETS = ${JSON.stringify([...new Set(assets)])};

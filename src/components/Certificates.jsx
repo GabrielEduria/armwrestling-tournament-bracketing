@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { Btn, cx } from './ui.jsx';
 import { nameOf } from '../lib/division.js';
 import { rankings } from '../lib/rankings.js';
-import { TIERS, LAYOUT, certificateList } from '../lib/certificates.js';
+import { TIERS, FALLBACK_FIELDS, certificateList } from '../lib/certificates.js';
 
 const EVENT_KEY = 'awb-cert-event';
 
@@ -21,9 +21,13 @@ function useImages() {
   return ok;
 }
 
-const pos = (p) => ({ top: `${p.top}%`, left: `${p.left}%`, width: `${p.width}%`, fontSize: `${p.size}mm` });
+const pos = (p) => p && { top: `${p.top}%`, left: `${p.left}%`, width: `${p.width}%`, fontSize: `${p.size}mm`, color: p.color };
 
 function Page({ c, name, division, event, date, image }) {
+  const F = image ? TIERS[c.tier].fields : FALLBACK_FIELDS;
+  // Long names get smaller so they stay on one line.
+  const fit = (f, value) => f && { ...f, size: f.size * Math.min(1, (f.fit || 24) / Math.max(1, value.length)) };
+  const text = (key, cls, value) => F[key] && <p className={`cert-text ${cls}`} style={pos(key === 'name' ? fit(F[key], value) : F[key])}>{value}</p>;
   return (
     <section className={cx('cert', `cert-${c.tier}`, image && 'has-img')}>
       {image ? <img className="cert-bg" src={TIERS[c.tier].file} alt="" /> : <div className="cert-frame" />}
@@ -33,10 +37,10 @@ function Page({ c, name, division, event, date, image }) {
           <p className="cert-title">{c.tier === 'regular' ? 'Certificate of Participation' : 'Certificate of Achievement'}</p>
         </>
       )}
-      <p className="cert-text cert-place" style={pos(LAYOUT.place)}>{c.place}</p>
-      <p className="cert-text cert-name" style={pos(LAYOUT.name)}>{name}</p>
-      <p className="cert-text cert-div" style={pos(LAYOUT.division)}>{division}</p>
-      <p className="cert-text cert-date" style={pos(LAYOUT.date)}>{date}</p>
+      {text('place', 'cert-place', c.place)}
+      {text('name', 'cert-name', name)}
+      {text('division', 'cert-div', division)}
+      {text('date', 'cert-date', date)}
     </section>
   );
 }
