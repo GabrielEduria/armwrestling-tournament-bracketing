@@ -28,7 +28,7 @@ function Cutoff({ div, dispatch }) {
     <div className="panel">
       <div className="row justify-between">
         <span className="display text-4xl tabular-nums">{new Date(now).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' })}</span>
-        {!div.started && (
+        {!div.started && !div.remote && (
           <label className="row gap-2">
             <span className="muted">Cutoff</span>
             <input
@@ -210,7 +210,7 @@ export default function Roster({ div, dispatch }) {
     <div>
       <Cutoff div={div} dispatch={dispatch} />
 
-      {!div.started && (
+      {!div.started && !div.remote && (
         <div className="panel">
           <h2>Add names</h2>
           <textarea
@@ -239,7 +239,7 @@ export default function Roster({ div, dispatch }) {
             <PlayerRow key={p.id} div={div} p={p} n={idx + 1} dispatch={dispatch} />
           ))}
         </ul>
-        {!div.started && div.players.length > 0 && (
+        {!div.started && !div.remote && div.players.length > 0 && (
           <form onSubmit={addOne} className="mt-2 border-t pt-3" style={{ borderColor: 'var(--line)' }}>
             <div className="row">
               <input
@@ -263,7 +263,7 @@ export default function Roster({ div, dispatch }) {
         )}
       </section>
 
-      {!div.started && (
+      {!div.started && !div.remote && (
         <div className="panel">
           <p className="m-0">
             {checked.length < 2 ? 'Add at least 2 players to start.' : <>Start shuffles the {checked.length} players randomly and creates round 1.</>}

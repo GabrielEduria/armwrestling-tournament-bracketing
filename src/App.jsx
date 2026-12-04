@@ -7,6 +7,7 @@ import { UpNext } from './components/Queue.jsx';
 import { RoundView, Standings, Results, ChampionTab } from './components/RoundTabs.jsx';
 import Rankings from './components/Rankings.jsx';
 import DataPanel from './components/DataPanel.jsx';
+import ErrorBoundary from './components/ErrorBoundary.jsx';
 import { info, nameOf } from './lib/division.js';
 import { fmtTime } from './lib/persist.js';
 import { allMatches } from './lib/rounds.js';
@@ -26,11 +27,34 @@ const TAB_ALIAS = { wpool: 'standings', lpool: 'standings', out: 'standings' };
 const THEMES = { system: 'Auto', light: 'Light', dark: 'Dark' };
 const NEXT_THEME = { system: 'light', light: 'dark', dark: 'system' };
 
+// The screen for one tab of a division (tested in src/test/screens.test.jsx: every tab must draw something).
+export function TabContent({ t, div, dispatch, onRecorded }) {
+  if (t === 'roster') return <Roster div={div} dispatch={dispatch} />;
+  if (t === 'next') return <UpNext div={div} dispatch={dispatch} onRecorded={onRecorded} />;
+  if (t === 'round') return <RoundView div={div} dispatch={dispatch} />;
+  if (t === 'standings') return <Standings div={div} dispatch={dispatch} />;
+  if (t === 'rankings') return <Rankings div={div} dispatch={dispatch} />;
+  if (t === 'results') return <Results div={div} dispatch={dispatch} />;
+  if (t === 'champion') return <ChampionTab div={div} />;
+  return null;
+}
+export const tabsFor = (stage) => (stage === 'setup' ? SETUP_TABS : PLAY_TABS);
+
 export default function App() {
   const store = useStore();
   const { state, dispatch, save, restored, setRestored, persisted, backup, lastBackup, folder, chooseFolder, reconnectFolder, forgetFolder, cloud, signIn, signOut, renameDevice } = store;
   const [takeOver, setTakeOver] = useState(false);
   const [toast, setToast] = useState(null);
+  const [crash, setCrash] = useState(null);
+  useEffect(() => {
+    const onErr = (e) => setCrash(String(e?.error?.message || e?.reason?.message || e?.message || e?.reason || 'Unknown error'));
+    window.addEventListener('error', onErr);
+    window.addEventListener('unhandledrejection', onErr);
+    return () => {
+      window.removeEventListener('error', onErr);
+      window.removeEventListener('unhandledrejection', onErr);
+    };
+  }, []);
   const toastTimer = useRef(null);
   const theme = state?.theme || 'system';
 
@@ -68,7 +92,7 @@ export default function App() {
   if (!div) {
     body = tab === 'data' ? <DataPanel {...{ state, dispatch, backup, save, persisted, lastBackup, folder, chooseFolder, reconnectFolder, forgetFolder, cloud, signIn, signOut, renameDevice }} /> : <Overview state={state} dispatch={dispatch} viewOnly={viewOnly} />;
   } else {
-    const tabs = i.stage === 'setup' ? SETUP_TABS : PLAY_TABS;
+    const tabs = tabsFor(i.stage);
     const t = tabs.some(([k]) => k === tab) ? tab : tabs[0][0];
     body = (
       <>
@@ -88,12 +112,7 @@ export default function App() {
           </div>
         )}
         <fieldset className="lock" disabled={locked}>
-        {t === 'next' && <UpNext div={div} dispatch={dispatch} onRecorded={onRecorded} />}
-        {t === 'round' && <RoundView div={div} dispatch={dispatch} />}
-        {t === 'standings' && <Standings div={div} dispatch={dispatch} />}
-        {t === 'rankings' && <Rankings div={div} dispatch={dispatch} />}
-        {t === 'results' && <Results div={div} dispatch={dispatch} />}
-        {t === 'champion' && <ChampionTab div={div} />}
+          <TabContent t={t} div={div} dispatch={dispatch} onRecorded={onRecorded} />
         </fieldset>
         <Modal
           open={takeOver}
@@ -211,6 +230,14 @@ export default function App() {
           </button>
         </div>
       )}
+      {crash && (
+        <div className="notice bad no-print" role="alert">
+          <span className="flex-1">Error: {crash}. Your saved results are safe. If this keeps happening, send this message to the developer.</span>
+          <button type="button" className="link" style={{ color: '#fff' }} onClick={() => setCrash(null)}>
+            Dismiss
+          </button>
+        </div>
+      )}
       {restored && (
         <div className="notice">
           <span className="flex-1">Restored from last save at {fmtTime(restored.at)}</span>
@@ -220,7 +247,11 @@ export default function App() {
         </div>
       )}
 
-      <main>{body}</main>
+      <main>
+        <ErrorBoundary resetKey={`${state.view.div}|${state.view.tab}`} onHome={() => go(null, 'overview')}>
+          {body}
+        </ErrorBoundary>
+      </main>
 
       {toastRes && (
         <div className="toast no-print">
