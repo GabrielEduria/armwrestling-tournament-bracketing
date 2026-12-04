@@ -9,8 +9,9 @@ function offlineServiceWorker() {
     apply: 'build',
     generateBundle(_opts, bundle) {
       const files = Object.keys(bundle).filter((f) => !f.endsWith('.map'));
-      // Certificate designs too, so certificates print with no internet at the venue.
-      const certs = existsSync('public/certificates') ? readdirSync('public/certificates').map((f) => './certificates/' + f) : [];
+      // Certificate designs and fonts too, so certificates print with no internet at the venue.
+      const dirFiles = (d) => (existsSync('public/' + d) ? readdirSync('public/' + d).map((f) => `./${d}/${f}`) : []);
+      const certs = [...dirFiles('certificates'), ...dirFiles('fonts')];
       const assets = ['./', './index.html', './manifest.webmanifest', './icon.svg', ...certs, ...files.map((f) => './' + f)];
       const version = files.join('|').length + '-' + Date.now();
       const sw = `const CACHE = 'awb-${version}';

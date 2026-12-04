@@ -233,6 +233,9 @@
   .print-only-area .no-print { display: none !important; }
 }
 
+/* Italic serif for "TOP 1–5" on certificates. Bundled (not from Google) so it works offline. OFL licence. */
+@font-face { font-family: 'Playfair Display'; font-style: italic; font-weight: 900; font-display: block; src: url('/fonts/playfair-display-italic-900.woff2') format('woff2'); }
+
 /* ---------- Certificates (A4 landscape preview; files are drawn on a canvas) ---------- */
 .certs { position: fixed; inset: 0; z-index: 100; background: #5b6676; overflow: auto; }
 .certs-bar { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; padding: 10px 16px; background: var(--surface); color: var(--ink); border-bottom: 1px solid var(--line); }

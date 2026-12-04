@@ -9,7 +9,7 @@ const TOP5 = {
   file: 'certificates/special.jpg',
   fields: {
     name: { top: 47.6, left: 20, width: 60, size: 14, color: '#ffffff' },
-    place: { top: 58.2, left: 25, width: 50, size: 11 },
+    place: { top: 59.5, left: 25, width: 50, size: 9.5, topBig: 59.2, sizeBig: 11.5 }, // *Big: 1st–3rd
     division: { top: 73.8, left: 30, width: 40, size: 5.4, color: '#ffffff' },
   },
 };

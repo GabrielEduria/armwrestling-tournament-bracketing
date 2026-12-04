@@ -34,7 +34,7 @@ function loadImage(src) {
 
 export async function fontsReady() {
   try {
-    await Promise.all(['700 40px "Barlow Condensed"', '600 40px "Barlow Condensed"', '600 40px "Barlow"'].map((f) => document.fonts.load(f)));
+    await Promise.all(['700 40px "Barlow Condensed"', '600 40px "Barlow Condensed"', '600 40px "Barlow"', 'italic 900 40px "Playfair Display"'].map((f) => document.fonts.load(f)));
   } catch {
     /* falls back to system fonts */
   }
@@ -60,14 +60,14 @@ export async function renderCertificate(c, scale = 1) {
   const F = img ? TIERS[c.tier].fields : FALLBACK_FIELDS;
   const dark = img && c.tier !== 'regular';
 
-  const text = (key, value, { upper = false, spacing = 0, font = 'Barlow Condensed', weight = 700, metal = null, shadow = false } = {}) => {
+  const text = (key, value, { upper = false, spacing = 0, font = 'Barlow Condensed', weight = 700, italic = false, serif = false, big = false, metal = null, shadow = false } = {}) => {
     const f = F[key];
     if (!f || !value) return;
     const s = upper ? value.toUpperCase() : value;
-    let size = f.size * mm;
+    let size = (big && f.sizeBig ? f.sizeBig : f.size) * mm;
     const maxW = (f.width / 100) * W;
     const setFont = () => {
-      g.font = `${weight} ${size}px "${font}", "Arial Narrow", sans-serif`;
+      g.font = `${italic ? 'italic ' : ''}${weight} ${size}px "${font}", ${serif ? 'Georgia, serif' : '"Arial Narrow", sans-serif'}`;
       g.letterSpacing = `${spacing * size}px`;
     };
     setFont();
@@ -76,7 +76,7 @@ export async function renderCertificate(c, scale = 1) {
       setFont();
     }
     const x = ((f.left + f.width / 2) / 100) * W;
-    const y = (f.top / 100) * H + size * 0.05;
+    const y = ((big && f.topBig ? f.topBig : f.top) / 100) * H + size * 0.05;
     g.textAlign = 'center';
     g.textBaseline = 'top';
     g.save();
@@ -102,7 +102,9 @@ export async function renderCertificate(c, scale = 1) {
     g.restore();
   };
 
-  text('place', c.place, { upper: true, spacing: img ? 0.12 : 0.06, metal: img ? c.metal : null });
+  // "TOP 1–5": italic serif, bigger for the podium, metallic with a glow.
+  if (img && c.metal) text('place', c.place, { upper: true, spacing: 0.04, font: 'Playfair Display', weight: 900, italic: true, serif: true, big: c.rank <= 3, metal: c.metal });
+  else text('place', c.place, { upper: true, spacing: 0.06 });
   text('name', c.name, { spacing: 0.02, shadow: dark });
   text('division', c.division, img ? { upper: true, spacing: 0.08 } : { font: 'Barlow', weight: 600 });
   text('date', c.date, { font: 'Barlow', weight: 600 });
