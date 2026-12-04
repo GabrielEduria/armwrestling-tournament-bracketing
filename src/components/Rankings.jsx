@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Btn, Modal, Dots, cx } from './ui.jsx';
 import { nameOf } from '../lib/division.js';
 import { rankings, rankLabel, rankingsCsv, ordinal } from '../lib/rankings.js';
+import Certificates from './Certificates.jsx';
 
 const MEDAL = { 1: ['gold', 'Champion'], 2: ['silver', 'Runner-up'], 3: ['bronze', 'Third place'] };
 
@@ -69,6 +70,7 @@ export default function Rankings({ div, dispatch }) {
         {finished ? '' : 'Places fill in as players are eliminated. '}The later you go out, the higher you finish. Players out in the same round are ordered by
         more wins, then losing to a stronger player, then going out later.
       </p>
+      <Certificates div={div} />
 
       {contention.length > 0 && (
         <section className="group acc">
