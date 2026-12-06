@@ -1,7 +1,8 @@
 // Draws a certificate onto a canvas: the Canva background filling the whole A4 page, plus the
 // player's text. The same drawing is used for the on-screen preview and for the saved PDF files,
 // so what you see is exactly what gets saved.
-import { TIERS, FALLBACK_FIELDS } from './certificates.js';
+import { TIERS, FALLBACK_FIELDS, DESIGNS } from './certificates.js';
+import { getCertDesign } from './persist.js';
 
 export const PAGE_MM = { w: 297, h: 210 }; // A4 landscape
 export const FULL_PX = { w: 3508, h: 2480 }; // 300 dpi
@@ -32,6 +33,19 @@ function loadImage(src) {
   return images.get(src);
 }
 
+// Designs uploaded on this laptop, as object URLs (null = use the built-in file).
+const custom = {};
+export async function loadCustomDesigns() {
+  for (const key of Object.keys(DESIGNS)) {
+    const v = await getCertDesign(key).catch(() => null);
+    if (custom[key]) {
+      images.delete(custom[key]);
+      URL.revokeObjectURL(custom[key]);
+    }
+    custom[key] = v?.blob ? URL.createObjectURL(v.blob) : null;
+  }
+}
+
 export async function fontsReady() {
   try {
     await Promise.all(['700 40px "Barlow Condensed"', '600 40px "Barlow Condensed"', '600 40px "Barlow"', 'italic 900 40px "Playfair Display"'].map((f) => document.fonts.load(f)));
@@ -50,10 +64,14 @@ export async function renderCertificate(c, scale = 1) {
   canvas.height = H;
   const g = canvas.getContext('2d');
   let img = null;
-  try {
-    img = await loadImage(TIERS[c.tier].file);
-  } catch {
-    img = null;
+  const t = TIERS[c.tier];
+  for (const src of [custom[t.design], t.file].filter(Boolean)) {
+    try {
+      img = await loadImage(src);
+      break;
+    } catch {
+      img = null; // an unreadable upload falls back to the built-in design
+    }
   }
   if (img) g.drawImage(img, 0, 0, W, H);
   else drawFallback(g, W, H, mm, c);

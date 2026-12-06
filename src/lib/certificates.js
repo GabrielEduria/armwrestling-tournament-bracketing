@@ -6,6 +6,7 @@
 
 // Top 5: APEX Year Ender design (Canva DAHcyT9-kK0), A4 landscape, dark background.
 const TOP5 = {
+  design: 'top',
   file: 'certificates/special.jpg',
   fields: {
     name: { top: 47.6, left: 20, width: 60, size: 14, color: '#ffffff' },
@@ -18,6 +19,7 @@ const TOP5 = {
 // One line under the name: "TOP 6 · HEAVYWEIGHT" for 6th–10th, "Thank you for competing ·
 // Heavyweight" from 11th down ("Thank you for participating") (the division is part of that line on this design).
 const REST = {
+  design: 'regular',
   file: 'certificates/regular.jpg',
   withDivision: true,
   fields: {
@@ -39,6 +41,16 @@ export const FALLBACK_FIELDS = {
   division: { top: 64, left: 15, width: 70, size: 6, color: '#1a1a1a' },
   date: { top: 80, left: 15, width: 70, size: 4.5, color: '#5b6676' },
 };
+
+// The two background designs. The organizer can replace either one with a new Canva export from
+// the Certificates screen; it is kept on that laptop, and the built-in file is the fallback.
+export const DESIGNS = {
+  top: { label: 'Top 5 design (1st–5th)', file: TOP5.file },
+  regular: { label: 'Regular design (6th and below)', file: REST.file },
+};
+
+// A4 landscape is 297 x 210 (1.414). Canva exports of an A4 design match it closely.
+export const isA4Landscape = (w, h) => w > 0 && h > 0 && Math.abs(w / h - 297 / 210) < 0.02;
 
 export const tierOf = (rank) => (rank <= 3 ? 'special' : rank <= 5 ? 'honor' : 'regular');
 

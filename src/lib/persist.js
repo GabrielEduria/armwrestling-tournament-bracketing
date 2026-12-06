@@ -223,6 +223,10 @@ export async function writeBackupToFolder(dir, state, reason) {
 }
 
 // Certificates folder (separate from the backup folder), remembered like the backup folder.
+// Certificate designs uploaded on this laptop (a new export from Canva): {blob, name, at}.
+export const getCertDesign = (key) => kvGet(`certDesign:${key}`);
+export const setCertDesign = (key, value) => kvSet(`certDesign:${key}`, value);
+
 export const getCertFolder = () => kvGet('certDir');
 export async function pickCertFolder() {
   const dir = await window.showDirectoryPicker({ id: 'awb-certificates', mode: 'readwrite', startIn: 'documents' });
