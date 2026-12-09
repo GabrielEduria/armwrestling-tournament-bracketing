@@ -10,8 +10,8 @@ import { Champion, presenceTags } from './Queue.jsx';
 import BracketDiagram from './BracketDiagram.jsx';
 
 // Compact match card for the Rounds tab: tap players to swap them (current round only).
-function MatchRow({ div, i, m, round, sel, onTap }) {
-  const tappable = (p) => onTap && !m.kind && !round.onTable[m.id] && p;
+function MatchRow({ div, i, m, round, sel, selPool, onTap }) {
+  const tappable = (p) => onTap && !m.kind && !round.onTable[m.id] && p && (!selPool || selPool === m.pool);
   const side = (p) => {
     const losses = i.losses[p] || 0;
     const out = !!div.dq?.[p] || losses >= 2;
@@ -62,6 +62,8 @@ export function RoundView({ div, dispatch }) {
     if (sel === p) return setSel(null);
     setTarget(p);
   };
+  // Once a player is picked, only players from the same bracket can be tapped.
+  const selPool = sel ? (round.matches.find((m) => m.a === sel || m.b === sel) || round.byes.find((b) => b.pid === sel))?.pool : null;
   const past = div.rounds.slice(0, -1).reverse();
   return (
     <div className="rounds-split">
@@ -94,19 +96,19 @@ export function RoundView({ div, dispatch }) {
         <p className="muted mb-3 mt-0">
           {sel ? (
             <>
-              <b style={{ color: 'var(--accent)' }}>{nameOf(div, sel)}</b> selected: tap the player to swap with.{' '}
+              <b style={{ color: 'var(--accent)' }}>{nameOf(div, sel)}</b> selected: tap the player in the same bracket to swap with.{' '}
               <button type="button" className="link" onClick={() => setSel(null)}>
                 Cancel
               </button>
             </>
           ) : (
-            'To swap two players in this round, tap one then the other (only matches not yet played).'
+            'To swap two players in this round, tap one then the other (same bracket, matches not yet played).'
           )}
         </p>
       )}
       <div className="stack">
         {round.matches.map((m) => (
-          <MatchRow key={m.id} div={div} i={i} m={m} round={round} sel={sel} onTap={canSwap ? tap : null} />
+          <MatchRow key={m.id} div={div} i={i} m={m} round={round} sel={sel} selPool={selPool} onTap={canSwap ? tap : null} />
         ))}
       </div>
       {round.byes.length > 0 && (
@@ -116,7 +118,7 @@ export function RoundView({ div, dispatch }) {
             <button
               key={b.pid}
               type="button"
-              disabled={!canSwap}
+              disabled={!canSwap || (!!selPool && selPool !== b.pool)}
               onClick={() => tap(b.pid)}
               className="btn ghost ml-1 mt-1"
               style={sel === b.pid ? { borderColor: 'var(--accent)', boxShadow: '0 0 0 2px var(--accent)' } : undefined}

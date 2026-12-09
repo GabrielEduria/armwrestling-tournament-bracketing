@@ -284,3 +284,15 @@ describe('reshuffle a round before it is played', () => {
     }
   });
 });
+
+describe('swaps stay inside one bracket', () => {
+  it('refuses to swap a Winners player with a Losers player', () => {
+    let { s, divId } = startDiv(8);
+    while (div(s, divId).rounds.length === 1) {
+      const q = info(div(s, divId)).queue[0];
+      s = run(s, { type: 'RECORD', divId, matchId: q.id, winner: q.a });
+    }
+    const [w, l] = ['W', 'L'].map((pool) => div(s, divId).rounds[1].matches.find((m) => m.pool === pool));
+    expect(div(run(s, { type: 'SWAP_ROUND', divId, a: w.a, b: l.a }), divId)).toBe(div(s, divId));
+  });
+});

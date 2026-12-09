@@ -28,7 +28,7 @@ export function standing(div) {
   const losses = {};
   const byes = {};
   for (const p of ids) {
-    losses[p] = 0;
+    losses[p] = div.lateLoss?.[p] ? 1 : 0; // joined in round 2: starts with one loss
     byes[p] = 0;
   }
   for (const r of div.rounds || []) {
@@ -214,17 +214,23 @@ export function stageLabel(round) {
 
 export const isGrandFinal = (round) => !!round && round.matches.some((m) => m.pool === 'GF' || m.pool === 'GF2');
 
-// A late player can still join while round 1 is being played (round 2 not made yet).
-export const lateJoinOpen = (div) => !!div.started && (div.rounds || []).length === 1 && !standing(div).finished;
+// A late player can still join while round 1 or round 2 is being played. Returns that round number,
+// or 0 when entry is closed. In round 2 they enter the Losers bracket with one loss.
+export function lateJoinRound(div) {
+  const n = (div.rounds || []).length;
+  if (!div.started || n < 1 || n > 2 || standing(div).finished) return 0;
+  return n === 2 && isGrandFinal(currentRound(div)) ? 0 : n;
+}
+export const lateJoinOpen = (div) => lateJoinRound(div) > 0;
 
-// Put a late player into round 1: they take on the player who had a bye, or get the bye themselves
-// (then the next late arrival takes them on).
+// Put a late player into the current round: they take on the player who had a bye in that bracket,
+// or get the bye themselves (then the next late arrival takes them on).
 // A player disqualified while holding the bye is skipped: the late player never faces them.
-export function addToRoundOne(round, pid, dq = {}) {
-  const b = round.byes.find((x) => !dq[x.pid]);
+export function addLatePlayer(round, pid, pool, dq = {}) {
+  const b = round.byes.find((x) => x.pool === pool && !dq[x.pid]);
   if (b) {
-    const m = mkMatch(1, round.matches.length, 'W', b.pid, pid);
+    const m = mkMatch(round.n, round.matches.length, pool, b.pid, pid);
     return { ...round, matches: [...round.matches, m], byes: round.byes.filter((x) => x !== b), queue: [...round.queue, m.id] };
   }
-  return { ...round, byes: [...round.byes, { pid, pool: 'W' }] };
+  return { ...round, byes: [...round.byes, { pid, pool }] };
 }

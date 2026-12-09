@@ -52,6 +52,7 @@ function compute(div) {
 // Result log, oldest first, with "ELIMINATED" / "Dropped to Losers" tags.
 export function resultFeed(div) {
   const lossCount = {};
+  for (const pid of Object.keys(div.lateLoss || {})) lossCount[pid] = 1;
   const items = [];
   const events = [];
   for (const r of div.rounds || []) for (const m of r.matches) if (m.kind) events.push({ ...m, type: 'match', round: r.n });

@@ -166,10 +166,11 @@ export function reduce(state, a) {
       return [s, added.length === 1 ? `Added ${added[0]}` : `Added ${added.length} players`];
     }
     case 'LATE_JOIN': {
-      // A late player (a.pid, already on the roster) or a new name (a.name), only during round 1.
+      // A late player (a.pid, already on the roster) or a new name (a.name), during round 1 or 2.
       let desc = null;
       const s = updDiv(state, a.divId, (d) => {
-        if (!R.lateJoinOpen(d)) return d;
+        const n = R.lateJoinRound(d);
+        if (!n) return d;
         let players = d.players;
         let pid = a.pid;
         if (pid) {
@@ -182,10 +183,12 @@ export function reduce(state, a) {
           pid = uid('p');
           players = [...players, { id: pid, name, checkedIn: true, late: false }];
         }
-        const r1 = R.addToRoundOne(d.rounds[0], pid, d.dq);
-        const opp = r1.matches.length > d.rounds[0].matches.length ? r1.matches[r1.matches.length - 1].a : null;
-        desc = `${d.name}: ${nameOf({ players }, pid)} joined round 1 late${opp ? `, plays ${nameOf(d, opp)}` : ' (bye for now)'}`;
-        return { ...d, players, drawn: [...(d.drawn || []), pid], rounds: [r1] };
+        const before = R.currentRound(d);
+        const round = R.addLatePlayer(before, pid, n === 1 ? 'W' : 'L', d.dq);
+        const opp = round.matches.length > before.matches.length ? round.matches[round.matches.length - 1].a : null;
+        desc = `${d.name}: ${nameOf({ players }, pid)} joined round ${n} late${n === 2 ? ' with one loss' : ''}${opp ? `, plays ${nameOf(d, opp)}` : ' (bye for now)'}`;
+        const next = { ...d, players, drawn: [...(d.drawn || []), pid], rounds: [...d.rounds.slice(0, -1), round] };
+        return n === 2 ? { ...next, lateLoss: { ...d.lateLoss, [pid]: true } } : next;
       });
       return [s, desc];
     }
@@ -364,11 +367,12 @@ export function reduce(state, a) {
           if (d.dq[p]) return null; // a disqualified player is never swapped back in
           const m = round.matches.find((x) => x.a === p || x.b === p);
           if (m) return m.kind || round.onTable[m.id] ? null : m;
-          return round.byes.some((b) => b.pid === p) ? 'bye' : null;
+          return round.byes.find((b) => b.pid === p) || null;
         };
         const sa = slotOf(a.a);
         const sb = slotOf(a.b);
-        if (!sa || !sb || (sa !== 'bye' && sa === sb)) return d;
+        // Swaps stay inside one bracket: an unbeaten player is never moved into a Losers match.
+        if (!sa || !sb || sa === sb || sa.pool !== sb.pool) return d;
         const sw = (p) => (p === a.a ? a.b : p === a.b ? a.a : p);
         let r2 = {
           ...round,

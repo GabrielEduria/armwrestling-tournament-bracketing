@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Btn, Modal, cx } from './ui.jsx';
 import { fullName } from '../lib/division.js';
 import { isDuplicate, parseLines } from '../lib/store.js';
-import { lateJoinOpen } from '../lib/rounds.js';
+import { lateJoinOpen, lateJoinRound } from '../lib/rounds.js';
 
 export function useNow(ms = 1000) {
   const [now, setNow] = useState(Date.now());
@@ -41,27 +41,32 @@ function Cutoff({ div, dispatch }) {
           </label>
         )}
       </div>
-      {div.started && lateJoinOpen(div) ? (
+      {div.started && lateJoinRound(div) === 2 ? (
         <p className="m-0" style={{ color: 'var(--lose)', fontWeight: 600 }}>
-          Round 1 is still on: a late player can still join below. Once round 2 starts, late players are disqualified.
+          Round 2 is on: a late player can still join below, in the Losers bracket with one loss. Once round 3 starts, late players are disqualified.
+        </p>
+      ) : div.started && lateJoinOpen(div) ? (
+        <p className="m-0" style={{ color: 'var(--lose)', fontWeight: 600 }}>
+          Round 1 is still on: a late player can still join below. In round 2 they can still join, but with one loss.
         </p>
       ) : div.started ? (
-        <p className="err">Round 2 has started: registration is closed, late players are disqualified.</p>
+        <p className="err">Registration is closed, late players are disqualified.</p>
       ) : diff > 0 ? (
         <p className="m-0">
           Registration closes at <b>{label}</b>, in <b className="tabular-nums">{span}</b>.
         </p>
       ) : (
         <p className="err">
-          Cutoff {label} passed {span} ago. Anyone not checked in at Start can still join during round 1, after that they are DQ (late).
+          Cutoff {label} passed {span} ago. Anyone not checked in at Start can still join during round 1, or in round 2 with one loss. After that they are DQ (late).
         </p>
       )}
     </div>
   );
 }
 
-// During round 1 only: add someone who wasn't on the roster at all.
+// During rounds 1 and 2: add someone who wasn't on the roster at all.
 function LateAdd({ div, dispatch }) {
+  const n = lateJoinRound(div);
   const [name, setName] = useState('');
   const [err, setErr] = useState('');
   const add = (e) => {
@@ -77,10 +82,13 @@ function LateAdd({ div, dispatch }) {
       <div className="row">
         <input className="field flex-1" placeholder="Late player: full name" aria-label="Late player, full name" value={name} onChange={(e) => { setName(e.target.value); setErr(''); }} />
         <Btn type="submit" variant="primary" disabled={!name.trim()}>
-          Add to round 1
+          Add to round {n}
         </Btn>
       </div>
-      <p className="muted mb-0 mt-1 text-[15px]">They play whoever has the round 1 bye. If nobody has a bye, they get it and the next late player plays them.</p>
+      <p className="muted mb-0 mt-1 text-[15px]">
+        {n === 2 ? 'They start with one loss in the Losers bracket and play whoever has its bye.' : 'They play whoever has the round 1 bye.'} If nobody has a bye, they get it and
+        the next late player plays them.
+      </p>
       {err && <p className="err">{err}</p>}
     </form>
   );
@@ -122,7 +130,7 @@ function PlayerRow({ div, p, n, dispatch }) {
           <span className="row gap-2">
             <span className="tag warn">Late</span>
             <Btn variant="primary" onClick={() => dispatch({ type: 'LATE_JOIN', divId: div.id, pid: p.id })}>
-              Arrived: add to round 1
+              {lateJoinRound(div) === 2 ? 'Arrived: add to round 2 with 1 loss' : 'Arrived: add to round 1'}
             </Btn>
           </span>
         ) : (
@@ -309,7 +317,7 @@ export default function Roster({ div, dispatch }) {
         <div className="panel">
           <p className="m-0">
             {checked.length < 2 ? 'Add at least 2 players to start.' : <>Start shuffles the {checked.length} players randomly and creates round 1.</>}
-            {notIn.length > 0 && <span className="err"> {notIn.length} not checked in can still join during round 1, then DQ (late).</span>}
+            {notIn.length > 0 && <span className="err"> {notIn.length} not checked in can still join during round 1 (round 2 with one loss), then DQ (late).</span>}
           </p>
           <Btn variant="primary" className="big" disabled={checked.length < 2} onClick={() => setStart(true)}>
             Start
@@ -342,7 +350,7 @@ export default function Roster({ div, dispatch }) {
         </p>
         {notIn.length > 0 && (
           <p className="err mt-2">
-            Not checked in (can join during round 1, DQ after): {notIn.map((p) => fullName(p)).join(', ')}
+            Not checked in (can join during round 1, or round 2 with one loss; DQ after): {notIn.map((p) => fullName(p)).join(', ')}
           </p>
         )}
       </Modal>

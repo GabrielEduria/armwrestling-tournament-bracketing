@@ -45,6 +45,7 @@ export function rankings(div) {
   // When and how each player went out.
   const outInfo = {};
   const count = {};
+  for (const p of Object.keys(div.lateLoss || {})) count[p] = 1;
   const matches = rounds.flatMap((r) => r.matches.map((m) => ({ ...m, round: r.n }))).filter((m) => m.kind).sort((a, b) => a.seq - b.seq);
   const wins = {};
   for (const m of matches) {

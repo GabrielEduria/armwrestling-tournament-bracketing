@@ -42,16 +42,45 @@ describe('late players', () => {
     expect(div(s, divId).players.length).toBe(8);
   });
 
-  it('still allowed after some round 1 results, refused once round 2 exists', () => {
+  const toRound = (s, divId, n) => {
+    while (div(s, divId).rounds.length < n) {
+      const q = info(div(s, divId)).queue[0];
+      s = run(s, { type: 'RECORD', divId, matchId: q.id, winner: q.a });
+    }
+    return s;
+  };
+
+  it('in round 2 a late player enters the Losers bracket with one loss, and one more loss puts them out', () => {
+    for (const n of [6, 7, 8, 9]) {
+      let { s, divId, larry } = withLate(n);
+      s = toRound(s, divId, 2);
+      s = run(s, { type: 'LATE_JOIN', divId, pid: larry });
+      const d = div(s, divId);
+      expect(info(d).losses[larry]).toBe(1);
+      const r = d.rounds[1];
+      const slot = r.matches.find((m) => m.a === larry || m.b === larry) || r.byes.find((b) => b.pid === larry);
+      expect(slot.pool).toBe('L');
+      expect(new Set(r.matches.map((m) => m.id)).size).toBe(r.matches.length);
+      expect(r.queue.length).toBe(r.matches.length);
+      for (let k = 0; k < 100 && !info(div(s, divId)).finished; k++) {
+        const q = info(div(s, divId)).queue;
+        const m = q.find((x) => x.a === larry || x.b === larry) || q[0];
+        const winner = m.a === larry ? m.b : m.a;
+        s = run(s, { type: 'RECORD', divId, matchId: m.id, winner });
+      }
+      const rk = rankings(div(s, divId));
+      expect(info(div(s, divId)).losses[larry]).toBeLessThanOrEqual(2);
+      expect(rk.ranked.map((e) => e.pid)).toContain(larry);
+      expect(rk.ranked.length).toBe(div(s, divId).drawn.length);
+    }
+  });
+
+  it('still allowed after some round 1 results, refused once round 3 exists', () => {
     let { s, divId, larry } = withLate(6);
     const m = info(div(s, divId)).queue[0];
     s = run(s, { type: 'RECORD', divId, matchId: m.id, winner: m.a });
     expect(lateJoinOpen(div(s, divId))).toBe(true);
-    // finish round 1
-    while (div(s, divId).rounds.length === 1) {
-      const q = info(div(s, divId)).queue[0];
-      s = run(s, { type: 'RECORD', divId, matchId: q.id, winner: q.a });
-    }
+    s = toRound(s, divId, 3);
     expect(lateJoinOpen(div(s, divId))).toBe(false);
     const before = s;
     s = run(s, { type: 'LATE_JOIN', divId, pid: larry });
