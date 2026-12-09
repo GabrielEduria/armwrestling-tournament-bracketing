@@ -7,6 +7,7 @@ import { fmtTime } from '../lib/persist.js';
 import { FeedTag } from './Overview.jsx';
 import { DivisionSettings } from './Roster.jsx';
 import { Champion, presenceTags } from './Queue.jsx';
+import BracketDiagram from './BracketDiagram.jsx';
 
 // Compact match card for the Rounds tab: tap players to swap them (current round only).
 function MatchRow({ div, i, m, round, sel, onTap }) {
@@ -63,7 +64,9 @@ export function RoundView({ div, dispatch }) {
   };
   const past = div.rounds.slice(0, -1).reverse();
   return (
-    <div>
+    <div className="rounds-split">
+      <BracketDiagram div={div} />
+      <div className="rounds-list">
       {i.finished && <Champion div={div} />}
       <div className="roundbar">
         <h2 className="row gap-2">
@@ -136,6 +139,7 @@ export function RoundView({ div, dispatch }) {
           </div>
         </details>
       ))}
+      </div>
       <Modal
         open={reshuffle}
         title={`Reshuffle round ${round.n}?`}

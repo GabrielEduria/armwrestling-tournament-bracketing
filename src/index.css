@@ -151,6 +151,32 @@
   .danger-btn { background: var(--danger); color: #fff; }
   .win-btn { background: var(--win); color: #fff; }
 
+  /* Rounds tab: bracket diagram on the left of the match list (below it on a narrow screen) */
+  .rounds-split { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); align-items: start; }
+  .rounds-list { min-width: 0; }
+  .diagram { order: 2; min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
+  .diagram-scroll { overflow: auto; }
+  .diagram svg { display: block; }
+  @media (min-width: 960px) {
+    .rounds-split { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    .diagram { order: 0; position: sticky; top: 12px; }
+    .diagram-scroll { max-height: calc(100vh - 50px); }
+  }
+  .dg-round { font: 600 12px var(--font-body); fill: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; }
+  .dg-title { font: 700 15px var(--font-display); fill: var(--ink); }
+  .dg-title.W { fill: var(--win); }
+  .dg-title.L { fill: var(--lose); }
+  .dg-title.GF { fill: var(--gold); }
+  .dg-link { fill: none; stroke: var(--muted); stroke-width: 1.5; opacity: 0.45; }
+  .dg-box { fill: var(--bg); stroke: var(--line); }
+  .dg-box.bye { stroke-dasharray: 4 3; }
+  .dg-won { fill: var(--win-bg); }
+  .dg-sep { stroke: var(--line); }
+  .dg-name { font: 600 14px var(--font-body); fill: var(--ink); }
+  .dg-name.won { fill: var(--win); }
+  .dg-name.lost { fill: var(--muted); font-weight: 400; }
+  .dg-tag { font: 400 12px var(--font-body); fill: var(--muted); }
+
   /* champion, standings */
   .champ { background: var(--win-bg); border: 2px solid var(--win); border-radius: 14px; padding: 20px; margin-bottom: 16px; text-align: center; }
   .champ .eyebrow { color: var(--win); opacity: 1; }
