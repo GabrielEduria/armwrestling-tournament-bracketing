@@ -120,22 +120,40 @@ function PlayerRow({ div, p, n, dispatch }) {
         </form>
       </li>
     );
+  const editButton = (
+    <button
+      type="button"
+      className="iconbtn"
+      onClick={() => {
+        setName(fullName(p));
+        setErr('');
+        setEdit(true);
+      }}
+      aria-label={`Edit ${fullName(p)}`}
+      title="Edit name"
+    >
+      ✎
+    </button>
+  );
   return (
     <li>
       <span className="seed">{n}</span>
       <span className="nm text-lg">{fullName(p)}</span>
       {div.started ? (
-        p.late &&
-        (lateJoinOpen(div) && !div.remote ? (
-          <span className="row gap-2">
-            <span className="tag warn">Late</span>
-            <Btn variant="primary" onClick={() => dispatch({ type: 'LATE_JOIN', divId: div.id, pid: p.id })}>
-              {lateJoinRound(div) === 2 ? 'Arrived: add to round 2 with 1 loss' : 'Arrived: add to round 1'}
-            </Btn>
-          </span>
-        ) : (
-          <span className="tag bad">DQ (late)</span>
-        ))
+        <span className="row gap-2">
+          {p.late &&
+            (lateJoinOpen(div) && !div.remote ? (
+              <>
+                <span className="tag warn">Late</span>
+                <Btn variant="primary" onClick={() => dispatch({ type: 'LATE_JOIN', divId: div.id, pid: p.id })}>
+                  {lateJoinRound(div) === 2 ? 'Arrived: add to round 2 with 1 loss' : 'Arrived: add to round 1'}
+                </Btn>
+              </>
+            ) : (
+              <span className="tag bad">DQ (late)</span>
+            ))}
+          {!div.remote && editButton}
+        </span>
       ) : (
         <span className="row gap-2">
           <button
@@ -148,9 +166,7 @@ function PlayerRow({ div, p, n, dispatch }) {
           >
             {p.checkedIn ? '✓ In' : 'Not in'}
           </button>
-          <button type="button" className="iconbtn" onClick={() => setEdit(true)} aria-label={`Edit ${fullName(p)}`} title="Edit">
-            ✎
-          </button>
+          {editButton}
           <button type="button" className="iconbtn bad" onClick={() => setConfirm(true)} aria-label={`Remove ${fullName(p)}`} title="Remove">
             ✕
           </button>
@@ -280,7 +296,7 @@ export default function Roster({ div, dispatch }) {
 
       <section className="group acc">
         <h3>
-          Roster <span>{div.players.length} players{div.started && !lateJoinOpen(div) ? ' · locked' : ''}</span>
+          Roster <span>{div.players.length} players{div.started && !lateJoinOpen(div) ? ' · entry closed, names can still be edited' : ''}</span>
         </h3>
         {div.players.length === 0 && <p className="muted m-0">No players yet. Type names in the box above.</p>}
         <ul>
@@ -346,7 +362,7 @@ export default function Roster({ div, dispatch }) {
         }
       >
         <p>
-          <b>{checked.length}</b> players are shuffled into round 1. The roster is locked after this.
+          <b>{checked.length}</b> players are shuffled into round 1. After this, players can't be removed, but names can still be edited.
         </p>
         {notIn.length > 0 && (
           <p className="err mt-2">

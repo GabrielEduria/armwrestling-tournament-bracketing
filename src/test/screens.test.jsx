@@ -42,3 +42,14 @@ describe('every screen draws something (no blank pages)', () => {
     });
   }
 });
+
+describe('names can be edited from start to end', () => {
+  for (const [label, s, divId] of stages()) {
+    it(label, () => {
+      const d = div(s, divId);
+      const html = renderToString(<TabContent t="roster" div={d} dispatch={noop} onRecorded={noop} />);
+      const buttons = html.split('aria-label="Edit ').length - 1;
+      expect(buttons).toBe(d.remote ? 0 : d.players.length);
+    });
+  }
+});
